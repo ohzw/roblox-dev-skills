@@ -1,8 +1,8 @@
-**[English](./README.md) | [日本語](./README.ja.md)**
+# Roblox Dev Skills
 
-# Roblox Agent Skills
+[English](./README.md) · 日本語
 
-Roblox Studio MCPで3Dオブジェクトやマップを作り、Roblox Open Cloudを利用するためのAIエージェント向けスキル集。
+Roblox開発向けのAgent Skillsカタログです。MCP経由でRoblox Studioに3Dオブジェクトやマップを設計・制作するスキルと、認証情報を分離した状態でRoblox Open CloudのREST APIを呼び出すスキルを収録しています。
 
 ## インストール
 
@@ -10,70 +10,61 @@ Roblox Studio MCPで3Dオブジェクトやマップを作り、Roblox Open Clou
 npx skills add ohzw/roblox-dev-skills
 ```
 
-インストールせずに一覧を表示するには `--list`、一つだけインストールするには `--skill` を指定します。
+インストールせずに一覧を確認するには `--list`、1つだけ追加するには `--skill` を使います。
 
 ```bash
 npx skills add ohzw/roblox-dev-skills --list
 npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 ```
 
-Studioで制作するスキルにはRoblox Studio MCPへの接続が必要です。インストール時にMCP接続やOpen Cloudの認証情報は設定されません。
+## 公開スキル
 
-## スキル一覧
+| スキル | できること | 必要な環境 |
+| --- | --- | --- |
+| [`roblox-design-consultant`](./skills/roblox-design-consultant/SKILL.md) | 抽象的なアイデアから対話で要件を整理し、作風・寸法・素材・主要構成をまとめたDesign Briefを作成します。Luaの記述やStudio上の変更は行いません。 | なし |
+| [`building-3d-objects`](./skills/building-3d-objects/SKILL.md) | 小物・家具・乗り物・部屋の内装など、1つの `Model` に収まる対象を4フェーズで制作・検証します。CSG造形、関連バリエーションの順次制作、制作後の検証スクリプトに対応します。 | Roblox Studio MCP |
+| [`building-maps`](./skills/building-maps/SKILL.md) | 複数の区画にまたがるマップ・アリーナ・ロビーを6フェーズで設計・制作します。原点基準の座標管理、フォルダ階層化、ランドマーク配置、`Lighting` や `Atmosphere` と `SpawnLocation` の設定、制作後の検証を行います。 | Roblox Studio MCP |
+| [`roblox-open-cloud`](./skills/roblox-open-cloud/SKILL.md) | Robloxの公式OpenAPI仕様から操作を確認し、認証情報を分離するヘルパー経由でREST APIリクエストを実行します。 | Python 3、Open Cloud APIキー |
 
-### roblox-design-consultant
+## スキルの使い分け
 
-実装を始める**前に**、対話を通じて要件を引き出すデザインコンサルタント。リクエストが抽象的だったり、構造的な詳細が不足している場合に使う。
+- 漠然としたアイデアから始める場合
+  - まず `roblox-design-consultant` で短い対話を行い、作風・寸法・構成要素をDesign Briefにまとめます。
+  - 出力されたDesign Briefを `building-3d-objects` に渡すと、Studio上で制作から検証まで進められます。
+- Studio上で直接制作する場合
+  - 成果物が1つの `Model` に収まるなら `building-3d-objects`、複数の区画にまたがる環境なら `building-maps` を使います。
+  - どちらのスキルも、ステートレスな `mcp__roblox__run_code` の制約を前提にインスタンス参照を再取得し、制作後に検証を実行します。
+- Open Cloud APIを操作する場合
+  - Data Stores、Memory Stores、Messaging、Universes、Places、Assets、Creator Storeなどの `apis.roblox.com` エンドポイントには `roblox-open-cloud` を使います。
+  - リクエスト送信前に公式仕様でパス・スキーマ・必要スコープを確認します。
 
-**使うタイミング:**
-- 「キッチンを作って」「かっこいいの作って」など、構造が曖昧なリクエスト
-- スタイル・スケール・構成要素を決めてから実装したいとき
-- `building-3d-objects` が曖昧さを検出して要件定義が必要なとき
+## 利用前の設定
 
-**動作の流れ:**
-1. 一度に一つだけ質問する（最大 3〜4 ターン）
-2. 「どんなスタイルにしますか？」ではなく「モダンとレトロ、どちらにしますか？」のように具体的な選択肢を提示
-3. 最終的に `building-3d-objects` に渡せる **Design Brief** を出力して終了
+スキルのインストールだけでは、Roblox Studio MCPの接続やOpen Cloudの認証情報は設定されません。
 
----
+### Roblox Studio MCP
 
-### building-3d-objects
+`building-3d-objects` と `building-maps` を使う前に設定します。
 
-`mcp__roblox__run_code` を使って、Roblox Studio に 3D オブジェクト・プロップ・部屋スケールの構造物を生成する。
+- エージェントが `mcp__roblox__run_code` でLuauを実行できるよう、Roblox Studio MCPに接続します。
+- macOSでのローカル設定例は [`.mcp.json`](./.mcp.json) と [`opencode.json`](./opencode.json) にあります。
 
-**使うタイミング:**
-- 「○○を作って」「○○を置いて」「build me a ___」
-- 家具・乗り物・門・塔・デコレーション・部屋インテリアなど
-- 結果が単一の `Model` にまとまるスコープのもの
+### Roblox Open Cloud
 
-**カバーする内容:**
-- 4 フェーズのビルドプロセス: Assess（設計）→ Plan（座標系）→ Build（ジオメトリ）→ Verify（検証）
-- 曲面・穴・中空形状のための CSG (Union/Subtract) パターン
-- 複数の MCP 呼び出しをまたいだ座標管理
-- アンカー忘れやジオメトリエラーを検出する自動検証スクリプト
-- バリアントセット対応（例：「5種類の剣」）
+`roblox-open-cloud` を使う前に設定します。
 
----
+- Python 3を用意し、`create.roblox.com` と `apis.roblox.com` へのHTTPS通信を許可します。
+- `ROBLOX_OPEN_CLOUD_API_KEY` をエージェントの環境変数か、作業ディレクトリにあるGitの追跡対象外の `.env` に設定します。
+- APIキーはチャットやコマンド引数に貼り付けません。同梱の `open_cloud_request.py` がキーを直接読み取り、出力からもマスクします。
+- リソースを変更するリクエストは、先に検証結果と実行計画だけを表示します。`--apply` を指定しない限り送信されません。
 
-### building-maps
+## リポジトリの構成
 
-Roblox Studio に、マップ・アリーナ・ロビーなど大規模なマルチゾーン環境を生成する。
-
-**使うタイミング:**
-- 「マップを作って」「バトルエリアを作って」「ロビーを作りたい」
-- 複数のゾーンや広域のレイアウトが必要なとき
-- 空間設計・ゾーン計画が伴うリクエスト
-
-**カバーする内容:**
-- 6 フェーズのビルドプロセス: Layout → Ground → Zone Shells → Landmarks → Fill → Environment
-- 浮動小数点誤差の蓄積を防ぐ Origin 基準の相対座標系
-- ワークスペースを整理するフォルダ階層
-- Lighting サービス・Atmosphere・SpawnLocation を含む環境設定
-- 自動検証スクリプト
-
-### roblox-open-cloud
-
-Robloxの公式API仕様でOpen Cloudの操作を確認します。実行にはPython 3が必要です。同梱のリクエストヘルパーは環境変数 `ROBLOX_OPEN_CLOUD_API_KEY` または作業ディレクトリの `.env` からキーを読み取り、エージェントには公開しません。変更操作は `--apply` を指定しない限り、リクエストを送信せず実行計画だけを表示します。
+- `skills/`: 上記4つの公開スキルに加え、`metadata.internal: true` を設定した内部スキルを2つ含みます。内部スキルは既定のインストール対象に含まれません。
+  - [`roblox-build-retrospective`](./skills/roblox-build-retrospective/SKILL.md): Studio制作セッションを振り返り、検証済みの知見を `building-3d-objects` のドキュメントへ反映するためのメンテナ向けスキルです。
+  - [`roblox-ui-mastery`](./skills/roblox-ui-mastery/SKILL.md): 特定プロジェクトの構成を前提としたReact-Lua向けUI実装スキルです。
+- `.claude/` と `.opencode/`: このリポジトリ内でモデリング系スキルを開発・A/Bテストするためのサブエージェント定義とルールを置いています。評価手順は [`CLAUDE.md`](./CLAUDE.md) を参照してください。
+- `reports/`: AIによるプリミティブモデリングとCSGの課題および対策に関する調査レポートです。
 
 ## ライセンス
 
