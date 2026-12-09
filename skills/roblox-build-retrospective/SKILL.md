@@ -3,7 +3,7 @@ name: roblox-build-retrospective
 description: >
   Retrospective analysis skill for Roblox 3D object building sessions.
   It analyzes what worked, what failed, and why, then feeds validated
-  learnings back into roblox-object-builder docs. Trigger after Roblox
+  learnings back into building-3d-objects docs. Trigger after Roblox
   builds that create or modify Parts, Models, CSG, or map elements via
   mcp__roblox__run_code, and when users request review keywords such as
   "振り返り", "retrospective", "what went wrong", or "analyze the result".
@@ -13,8 +13,8 @@ metadata:
 
 # Roblox Build Retrospective
 
-Closes the learning loop for `roblox-object-builder`. Extracts structured knowledge
-from build sessions and writes validated findings into the builder skill's docs.
+Extracts structured knowledge from build sessions and writes validated findings
+into the `building-3d-objects` skill's docs.
 
 ## Trigger Conditions
 
@@ -33,8 +33,10 @@ from build sessions and writes validated findings into the builder skill's docs.
 
 ## Target Files
 
+Write to the `roblox-dev-skills` maintainer checkout, not to installed copies. If the maintainer checkout is unavailable, report the findings without writing files.
+
 ```
-roblox-object-builder/
+building-3d-objects/
 ├── SKILL.md              ← Anti-patterns, Roblox-specific gotchas summary
 ├── docs/build-log.md     ← Specific incidents (PRIMARY output target)
 ├── docs/gotchas.md       ← Universal technical pitfalls (promoted from build-log)
@@ -42,7 +44,7 @@ roblox-object-builder/
 └── docs/csg-guide.md     ← CSG decision flow and safe practices
 ```
 
-Path: `.claude/skills/roblox-object-builder/`
+Path relative to the maintainer checkout: `skills/building-3d-objects/`.
 
 ### Output flow
 
@@ -183,7 +185,7 @@ figure it out on its own. If the AI can figure it out → don't write it.
 
 ### Phase 5: Session Log
 
-Append to `.claude/skills/roblox-build-retrospective/knowledge/session-log.md`:
+Append to `skills/roblox-build-retrospective/knowledge/session-log.md` in the maintainer checkout:
 
 ```
 ## [Date] - [Object Name]
