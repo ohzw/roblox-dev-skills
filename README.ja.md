@@ -2,7 +2,7 @@
 
 [English](./README.md) · 日本語
 
-Roblox開発向けのAgent Skillsカタログです。MCP経由でRoblox Studioに3Dオブジェクトやマップを設計・制作するスキルと、認証情報を分離した状態でRoblox Open CloudのREST APIを呼び出すスキルを収録しています。
+Roblox開発向けのAgent Skillsカタログです。MCP経由でRoblox Studioに3Dオブジェクトやマップを設計・制作するスキルと、同梱のヘルパー経由でRoblox Open CloudのREST APIを呼び出すスキルを収録しています。
 
 ## インストール
 

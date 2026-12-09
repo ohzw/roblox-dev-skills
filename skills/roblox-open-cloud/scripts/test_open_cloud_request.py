@@ -164,13 +164,17 @@ class CredentialCheckTests(WorkingDirectoryTestCase):
 
         self.assertEqual(status, 0)
         self.assertTrue(result["configured"])
+        self.assertIsNone(result["credentials_url"])
+        self.assertEqual(result["environment_variable"], open_cloud_request.API_KEY_ENV)
         self.assertNotIn("env-key", json.dumps(result))
 
     def test_check_ignores_dotenv_with_missing_or_empty_environment(self) -> None:
         Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
         for value in (None, ""):
             with self.subTest(value=value):
-                if value is not None:
+                if value is None:
+                    os.environ.pop(open_cloud_request.API_KEY_ENV, None)
+                else:
                     os.environ[open_cloud_request.API_KEY_ENV] = value
                 status, result = self.check_credential()
                 self.assertEqual(status, 2)
@@ -317,10 +321,10 @@ class ApplyGateTests(WorkingDirectoryTestCase):
 
 class IntrospectTests(WorkingDirectoryTestCase):
     def test_key_travels_only_in_the_body_and_is_redacted_from_the_response(self) -> None:
-        os.environ[open_cloud_request.API_KEY_ENV] = "file-key"
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
         output = self.directory / "introspect.json"
         args = argparse.Namespace(output=str(output), timeout=5.0)
-        response = FakeResponse(b'{"name":"dev","echo":"file-key","scopes":[]}')
+        response = FakeResponse(b'{"name":"dev","echo":"env-key","scopes":[]}')
         with mock.patch.object(open_cloud_request, "open_request", return_value=response) as open_request, mock.patch.object(
             open_cloud_request.sys, "stderr", io.StringIO()
         ):
@@ -330,8 +334,8 @@ class IntrospectTests(WorkingDirectoryTestCase):
         request = open_request.call_args.args[0]
         self.assertEqual(request.full_url, "https://apis.roblox.com/api-keys/v1/introspect")
         self.assertIsNone(request.get_header("X-api-key"))
-        self.assertEqual(json.loads(request.data), {"apiKey": "file-key"})
-        self.assertNotIn(b"file-key", output.read_bytes())
+        self.assertEqual(json.loads(request.data), {"apiKey": "env-key"})
+        self.assertNotIn(b"env-key", output.read_bytes())
 
     def test_missing_key_stops_before_sending(self) -> None:
         args = argparse.Namespace(output=None, timeout=5.0)

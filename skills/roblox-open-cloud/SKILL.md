@@ -184,21 +184,19 @@ Official references:
 
 Keep the response concise:
 
-Match the user's latest language in both prose and field labels. Before replying, translate every result label; leaving `Credential`, `Request`, or other template labels in English makes an otherwise Japanese response inconsistent. Keep exact scope identifiers, URLs, HTTP tokens, OpenAPI fields, and JSON fields untranslated.
+Match the user's latest language in both prose and field labels. Before replying, translate every result label into the user's language rather than leaving English template labels mixed into a non-English response. Keep exact scope identifiers, URLs, HTTP tokens, OpenAPI fields, and JSON fields untranslated.
 
-For a Japanese request, use:
+Use this structure (translating the labels to match the user's language when replying in a language other than English):
 
 ```text
-認証情報: configured | missing
-リクエスト: METHOD https://apis.roblox.com/…
-結果: HTTP <status> — <documented meaning>
-必要な権限: <exact documented scopes; always include on 403>
-仕様根拠: OpenAPI <version and externalDocs> | official reference fallback (OpenAPI operation absent)
-検証: <read-back result, not applicable, or not performed>
-次の対応: <on 403, edit the existing configured key at literal https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab and check resource/IP/status; never repeat missing-key environment setup>
+Credential: configured | missing
+Request: METHOD https://apis.roblox.com/…
+Result: HTTP <status> — <documented meaning>
+Required permissions: <exact documented scopes; always include on 403>
+Contract source: OpenAPI <version and externalDocs> | official reference fallback (OpenAPI operation absent)
+Verification: <read-back result, not applicable, or not performed>
+Next: <on 403, edit the existing configured key at literal https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab and check resource/IP/status; never repeat missing-key environment setup>
 ```
-
-For an English request, use the equivalent labels `Credential`, `Request`, `Result`, `Required permissions`, `Contract source`, `Verification`, and `Next`. For any other language, translate those labels into that language rather than falling back to English.
 
 Before sending a `403` response, scan it for and remove any instruction to create a key, set or re-enter `ROBLOX_OPEN_CLOUD_API_KEY`, or restart/relaunch the agent. Those actions belong only to `configured: false`.
 

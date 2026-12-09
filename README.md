@@ -2,7 +2,7 @@
 
 English · [日本語](./README.ja.md)
 
-A catalog of Agent Skills for Roblox development covering two areas: designing and building 3D objects and maps in Roblox Studio via MCP, and calling Roblox Open Cloud REST APIs with credential isolation.
+A catalog of Agent Skills for Roblox development covering two areas: designing and building 3D objects and maps in Roblox Studio via MCP, and calling Roblox Open Cloud REST APIs through a bundled helper.
 
 ## Install
 
