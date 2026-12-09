@@ -2,13 +2,22 @@
 
 # Roblox Agent Skills
 
-A collection of AI agent skills for building 3D objects and maps in Roblox Studio via MCP.
+A collection of AI agent skills for Roblox Studio via MCP and for Roblox Open Cloud.
 
 ## Installation
 
 ```bash
 npx skills add ohzw/roblox-dev-skills
 ```
+
+To list the available skills without installing them or install just one:
+
+```bash
+npx skills add ohzw/roblox-dev-skills --list
+npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
+```
+
+Studio build skills require a Roblox Studio MCP connection. The installer does not configure MCP or Open Cloud credentials.
 
 ## Skills
 
@@ -62,6 +71,10 @@ Builds maps, arenas, lobbies, and large-scale multi-zone environments in Roblox 
 - Lighting and atmosphere configuration (Lighting service, Atmosphere, SpawnLocation)
 - Post-build validation script
 
+### roblox-open-cloud
+
+Uses Roblox's official API specification to resolve Open Cloud calls. Requires Python 3. The bundled request helper reads `ROBLOX_OPEN_CLOUD_API_KEY` from its environment or the working directory's `.env` without exposing the key to the agent. Mutations show a plan without sending it unless `--apply` is supplied.
+
 ## License
 
-MIT
+[MIT](./LICENSE)

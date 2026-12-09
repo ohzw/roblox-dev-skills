@@ -78,7 +78,7 @@ Generate the specific floor sections, major walls, and dividers for each zone. C
 ### Phase 4: Landmarks
 Build towers, fountains, prominent trees, or key structures. These orient the player. Parts per call target: 20–30 per landmark.
 
-*Read `../building-3d-objects/docs/spatial-patterns.md` if building complex geometric landmarks.*
+For landmarks built from multiple parts, define dimensions as named values on a consistent grid. Within the landmark, choose a base or central part as the anchor and derive the other parts' transforms from its `CFrame`, rather than calculating their world positions separately.
 
 ### Phase 5: Zone Fill
 Populate zones with props, furniture, and vegetation. Parts per call target: 20–30 per zone.

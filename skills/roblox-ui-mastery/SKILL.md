@@ -66,7 +66,7 @@ React-Lua による本番品質の Roblox UI コンポーネント構築スキ�
 | `docs/roblox-ui-libraries.md` | ライブラリ評価・依存追加時 |
 | `docs/roblox-ui-responsive.md` | マルチデバイスUI、サイズ・位置 |
 
-docs パスは `.claude/skills/roblox-ui-mastery/` 配下。
+`docs/` はこの `SKILL.md` と同じディレクトリにあります。
 
 ---
 

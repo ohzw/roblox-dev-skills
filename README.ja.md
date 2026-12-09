@@ -2,13 +2,22 @@
 
 # Roblox Agent Skills
 
-AI エージェントが Roblox Studio MCP で 3D オブジェクトやマップを生成するためのスキル集。
+Roblox Studio MCPで3Dオブジェクトやマップを作り、Roblox Open Cloudを利用するためのAIエージェント向けスキル集。
 
 ## インストール
 
 ```bash
 npx skills add ohzw/roblox-dev-skills
 ```
+
+インストールせずに一覧を表示するには `--list`、一つだけインストールするには `--skill` を指定します。
+
+```bash
+npx skills add ohzw/roblox-dev-skills --list
+npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
+```
+
+Studioで制作するスキルにはRoblox Studio MCPへの接続が必要です。インストール時にMCP接続やOpen Cloudの認証情報は設定されません。
 
 ## スキル一覧
 
@@ -62,6 +71,10 @@ Roblox Studio に、マップ・アリーナ・ロビーなど大規模なマル
 - Lighting サービス・Atmosphere・SpawnLocation を含む環境設定
 - 自動検証スクリプト
 
+### roblox-open-cloud
+
+Robloxの公式API仕様でOpen Cloudの操作を確認します。実行にはPython 3が必要です。同梱のリクエストヘルパーは環境変数 `ROBLOX_OPEN_CLOUD_API_KEY` または作業ディレクトリの `.env` からキーを読み取り、エージェントには公開しません。変更操作は `--apply` を指定しない限り、リクエストを送信せず実行計画だけを表示します。
+
 ## ライセンス
 
-MIT
+[MIT](./LICENSE)
