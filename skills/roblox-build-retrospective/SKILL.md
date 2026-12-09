@@ -6,7 +6,7 @@ description: >
   learnings back into building-3d-objects docs. Trigger after Roblox
   builds that create or modify Parts, Models, CSG, or map elements via
   mcp__roblox__run_code, and when users request review keywords such as
-  "振り返り", "retrospective", "what went wrong", or "analyze the result".
+  "retrospective", "what went wrong", or "analyze the result".
 metadata:
   internal: true
 ---
@@ -22,12 +22,12 @@ into the `building-3d-objects` skill's docs.
 
 - Same operation required >= 2 MCP retries in one session
 - Any `pcall` returned `false`
-- User expressed negative feedback: "違う", "おかしい", "wrong", "not right"
+- User expressed negative feedback: "wrong", "not right", "off", "broken"
 - Build produced >= 100 parts and completed
 
 ### Manual — always trigger when user says
 
-"振り返り", "retrospective", "what went wrong", "analyze the result"
+"retrospective", "what went wrong", "analyze the result"
 
 ---
 

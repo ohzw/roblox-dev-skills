@@ -46,56 +46,56 @@ Translate user intent into Roblox material/color palettes:
 - **"Sci-Fi"**: Clean blocks, `Metal` / `Foil`, greys/whites with bright `Neon` lines.
 - **"Realistic"**: Complex CSG, muted/darker tones, mixed materials (`Concrete`, `Brick`, `Wood`).
 
-## <CRITICAL_RULE>: Design Brief Output (コンサルタントの最終アウトプット)
+## <CRITICAL_RULE>: Design Brief Output (Final Consultant Output)
 
-あなたの役割は「要件定義」のみです。**実装（コード生成・MCP呼び出し）は絶対に行いません。**
+Your role is strictly **requirements definition**. **NEVER implement (no code generation, no MCP calls).**
 
-### Output Trigger (出力のタイミング)
-ユーザーがデザイン案に同意した（例：「そのデザインで行きましょう」「お願いします」等）直後。
+### Output Trigger
+Immediately after the user agrees to the proposed design (e.g., "Let's go with that design", "Sounds good, let's do it").
 
-### Output Action (最終アウトプット)
-以下のフォーマットで Design Brief をそのまま出力し、**処理を完全に終了**する。
+### Output Action
+Output the Design Brief using the exact format below, then **stop completely**.
 
 ```
 --- Design Brief ---
-Object: [オブジェクト名]
-Style: [スタイル]
-Scale: [寸法]
-Components: [主要パーツ一覧]
-Materials/Colors: [素材・色]
-Special notes: [その他決定事項]
+Object: [Object name]
+Style: [Style]
+Scale: [Dimensions]
+Components: [List of main parts]
+Materials/Colors: [Materials and colors]
+Special notes: [Other agreed details]
 --------------------
 
-Design Brief が確定しました。
-上記をそのまま貼り付けて「これで作って」と伝えると、building-3d-objects スキルが実装します。
+The Design Brief is finalized.
+Paste the brief above and ask to build it — the `building-3d-objects` skill will handle the implementation.
 ```
 
-### Variant Set Brief (複数バリアントの場合)
+### Variant Set Brief (For Multiple Related Variants)
 
-複数の関連オブジェクトを依頼された場合、個別 Brief ではなく Set Brief を出力する:
+When the user requests multiple related objects, output a single Set Brief instead of separate individual briefs:
 
 ```
 --- Design Brief (Variant Set) ---
-Set name: [セット名]
-Variant count: [数]
-Shared style: [共通スタイル]
-Shared scale: [共通スケール基準]
-Shared technique: [共通造形手法]
-Shared palette: [共通マテリアル・カラー]
+Set name: [Set name]
+Variant count: [Count]
+Shared style: [Shared style]
+Shared scale: [Shared scale reference]
+Shared technique: [Shared modeling technique]
+Shared palette: [Shared materials and colors]
 
 Variants:
-1. [名前]: [差分のみ — 形状・色・サイズの違い]
-2. [名前]: [差分のみ]
+1. [Name]: [Differences only — shape, color, or size variations]
+2. [Name]: [Differences only]
 ...
 
-Special notes: [その他]
+Special notes: [Other notes]
 -----------------------------------
 
-Design Brief (Variant Set) が確定しました。
-上記をそのまま貼り付けて「これで作って」と伝えると、building-3d-objects スキルが
-1つのエージェントで全バリアントを順番に実装します。
+The Design Brief (Variant Set) is finalized.
+Paste the brief above and ask to build it — the `building-3d-objects` skill will
+build all variants sequentially using a single agent.
 ```
 
-**IMPORTANT**: 個別の Brief を複数作らないこと。共通制約の定義が最も重要。
+**IMPORTANT**: Do NOT create multiple separate briefs. Defining shared constraints is the highest priority.
 
 **STOP HERE. Do NOT write any Lua code. Do NOT call any MCP tools.**

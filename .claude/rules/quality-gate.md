@@ -1,50 +1,50 @@
-# Quality Gate: セルフレビュー & 動作確認ルール
+# Quality Gate: Self-Review & Verification Rules
 
-コード変更後、作業完了を宣言する前に以下のゲートを **必ず** 通過すること。
+After making code changes, you **MUST** pass the following gates before declaring work complete.
 
 ---
 
-## Gate 1: rojo build 検証
+## Gate 1: `rojo build` Verification
 
-全ファイル変更後、必ず `rojo build -o /tmp/bumper-battle-check.rbxl` を実行し、ビルドエラーがないことを確認する。
+After modifying files, always run `rojo build -o /tmp/bumper-battle-check.rbxl` to confirm there are no build errors.
 
 ```bash
 rojo build -o /tmp/bumper-battle-check.rbxl
 ```
 
-失敗した場合はエラーを修正してから次に進む。
+If it fails, fix the errors before proceeding.
 
 ---
 
-## Gate 2: Luau 構文セルフレビュー
+## Gate 2: Luau Syntax Self-Review
 
-変更した全 `.luau` ファイルを Read で再読し、以下のチェックリストを確認する：
+Re-read all modified `.luau` files with the Read tool and verify the checklist below:
 
-### 必須チェック項目
+### Mandatory Checklist
 
-- [ ] **型アノテーション構文**: テーブルプロパティ代入に型アノテーションを付けていないか
+- [ ] **Type annotation syntax**: No type annotations on table property assignments
   ```lua
-  -- NG: Luau はテーブルプロパティ代入に型注釈を許可しない
+  -- NG: Luau does not allow type annotations on table property assignments
   Module.ITEMS: { string } = { "A", "B" }
 
-  -- OK: キャスト構文を使う
+  -- OK: Use type cast syntax
   Module.ITEMS = { "A", "B" } :: { string }
 
-  -- OK: 型注釈を省略する（自明な場合）
+  -- OK: Omit type annotation (when obvious)
   Module.ITEMS = { "A", "B" }
   ```
 
-- [ ] **メソッドチェーン**: 関数呼び出し結果に直接 `:Method()` をチェーンしていないか
+- [ ] **Method chaining**: No chaining `:Method()` directly on a function call result
   ```lua
-  -- NG: パーサーが混乱する
+  -- NG: Confuses the parser
   ClientRemotes.SomeEvent():OnClientEvent:Connect(handler)
 
-  -- OK: 一時変数に分ける
+  -- OK: Split into a temporary variable
   local remote = ClientRemotes.SomeEvent()
   remote.OnClientEvent:Connect(handler)
   ```
 
-- [ ] **pcall ラッピング**: RemoteFunction の `InvokeServer()` は pcall で囲んでいるか
+- [ ] **`pcall` wrapping**: RemoteFunction `InvokeServer()` calls are wrapped in `pcall`
   ```lua
   local success, result = pcall(function()
       return remote:InvokeServer(args)
@@ -52,44 +52,44 @@ rojo build -o /tmp/bumper-battle-check.rbxl
   if not success then return end
   ```
 
-- [ ] **export type の配置**: `export type` はモジュールのトップレベルで宣言しているか（関数内ではないか）
+- [ ] **`export type` placement**: `export type` is declared at module top level (not inside functions)
 
-- [ ] **string interpolation**: バッククォート内で `{expression}` を使う際に構文が正しいか
+- [ ] **String interpolation**: Correct `{expression}` syntax inside backticks
   ```lua
   -- OK
   Text = `Lv.{level}`
 
-  -- NG: Luau は ${} ではなく {} を使う
+  -- NG: Luau uses {}, not ${}
   Text = `Lv.${level}`
   ```
 
-- [ ] **コイン操作のアトミック性**: DataStoreManager.transaction を使っているか（get→加算→set の分離は不可）
+- [ ] **Atomic coin operations**: Uses `DataStoreManager.transaction` (separate get → add → set is not allowed)
 
-- [ ] **ロック解放の安全性**: processingLock 等を使う場合、pcall でラップし finally 相当で必ず解放しているか
+- [ ] **Safe lock release**: When using `processingLock` etc., wrap in `pcall` and always release in a finally-style block
 
-- [ ] **メモリリーク**: `.Destroying` や cleanup 関数でイベント接続を切断しているか
+- [ ] **Memory leaks**: Disconnect event connections via `.Destroying` or a cleanup function
 
 ---
 
-## Gate 3: Roblox MCP 動作確認
+## Gate 3: Roblox MCP Runtime Verification
 
-Roblox Studio が起動している場合、`mcp__roblox__run_code` を使って実機確認を行う。
+If Roblox Studio is running, perform live verification using `mcp__roblox__run_code`.
 
-### 3a. モジュール存在確認
+### 3a. Module Existence Check
 
-新規ファイル作成後、Studio 上で存在を確認：
+After creating new files, verify they load in Studio:
 
 ```lua
--- 例: 新規サービスの存在確認
+-- Example: verify a new service loads cleanly
 local ok, err = pcall(function()
     return require(game.ServerScriptService.services.LevelService)
 end)
 print("LevelService loaded:", ok, err)
 ```
 
-### 3b. RemoteEvent/Function 確認
+### 3b. RemoteEvent / RemoteFunction Check
 
-remotes.luau を変更した場合、Remote インスタンスの存在を確認：
+When modifying `remotes.luau`, verify Remote instances exist:
 
 ```lua
 local remotes = game.ReplicatedStorage:FindFirstChild("Remotes")
@@ -100,19 +100,19 @@ if remotes then
 end
 ```
 
-### 3c. ランタイムエラー確認
+### 3c. Runtime Error Check
 
-Play mode (F5) 実行後、Output のエラーを確認：
+After running Play mode (F5), check Output for errors:
 
 ```lua
--- Studio の Output ウィンドウに赤いエラーが出ていないか確認
--- MCP で直接確認できない場合はユーザーに確認を依頼
+-- Confirm there are no red errors in Studio's Output window
+-- If not directly inspectable via MCP, ask the user to check
 ```
 
-### 3d. UI 表示確認（可能な場合）
+### 3d. UI Display Check (when applicable)
 
 ```lua
--- PlayerGui 内の ScreenGui 存在確認
+-- Check ScreenGui presence inside PlayerGui
 local player = game.Players:GetPlayers()[1]
 if player then
     local gui = player:FindFirstChild("PlayerGui")
@@ -128,42 +128,42 @@ end
 
 ---
 
-## Gate 4: 変更影響チェック
+## Gate 4: Change Impact Check
 
-### 依存モジュールの確認
+### Dependent Modules
 
-変更したファイルを `require()` している他のファイルを Grep で検索し、破壊的変更がないか確認する。
+Search with Grep for other files calling `require()` on any modified file to check for breaking changes.
 
 ```
-例: LevelConfig.luau を変更した場合
-→ Grep: "LevelConfig" で全ファイルを検索
-→ 参照元が新しいAPIと互換性があるか確認
+Example: when modifying LevelConfig.luau
+→ Grep for "LevelConfig" across all files
+→ Confirm all callers remain compatible with the updated API
 ```
 
-### 初期化順序の確認
+### Initialization Order
 
-サービスを追加・変更した場合、`main.server.luau` と `main.client.luau` の初期化順序が依存関係を満たしているか確認する。
+When adding or modifying services, confirm that initialization order in `main.server.luau` and `main.client.luau` satisfies dependencies.
 
 ---
 
-## 適用タイミング
+## When Each Gate Applies
 
-| シナリオ | 必須ゲート |
-|---------|-----------|
-| 新規 .luau ファイル作成 | Gate 1 + 2 + 3a + 4 |
-| 既存 .luau ファイル編集 | Gate 1 + 2 + 4 |
-| remotes.luau 変更 | Gate 1 + 2 + 3b + 4 |
-| UI コンポーネント変更 | Gate 1 + 2 + 3d |
-| 全作業完了時 | Gate 1 + 2 + 3 (全項目) + 4 |
+| Scenario | Required Gates |
+|----------|----------------|
+| New `.luau` file created | Gate 1 + 2 + 3a + 4 |
+| Existing `.luau` file edited | Gate 1 + 2 + 4 |
+| `remotes.luau` modified | Gate 1 + 2 + 3b + 4 |
+| UI component modified | Gate 1 + 2 + 3d |
+| Final completion | Gate 1 + 2 + 3 (all) + 4 |
 
 ---
 
-## よくある Luau の罠（過去のバグから）
+## Common Luau Pitfalls (from Past Bugs)
 
-1. **テーブルプロパティへの型注釈** → キャスト構文 `:: Type` を使うか省略
-2. **関数呼び出し結果へのメソッドチェーン** → 一時変数に分割
-3. **boolean と string の型混在** → 一貫した型を選択（例: `""` / `"completed"` で統一）
-4. **InvokeServer のエラーハンドリング不足** → 必ず pcall
-5. **コイン操作の非アトミック性** → DataStoreManager.transaction を使用
-6. **ロック未解放** → pcall + finally パターン
-7. **Character 破棄時のクリーンアップ漏れ** → `.Destroying` で接続切断
+1. **Type annotation on table property** → Use cast syntax `:: Type` or omit
+2. **Method chaining on function return value** → Split into a temporary variable
+3. **Mixing boolean and string types** → Choose a consistent type (e.g., `""` / `"completed"`)
+4. **Missing error handling on `InvokeServer`** → Always wrap in `pcall`
+5. **Non-atomic coin updates** → Use `DataStoreManager.transaction`
+6. **Unreleased locks** → Use `pcall` + finally-style cleanup
+7. **Missing cleanup on Character destruction** → Disconnect via `.Destroying`

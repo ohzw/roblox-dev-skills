@@ -11,74 +11,74 @@ LOW confidence findings accumulate here until validated across sessions.
 
 ## 2026-03-01 - FarmMap A/B/C Test (Maps vs 3DObj vs NoSkill, Large Scale)
 
-**Goal:** 同一 Design Brief (Classic Roblox Farm, 6ゾーン大規模マップ) を 3 条件で並列構築し、スキル効果を大規模環境で検証
-**Process:** roblox-design-consultant → Design Brief → 3 サブエージェント並列起動 (building-maps / building-3d-objects / no-skill)
-**Outcome:** SUCCESS (比較完了) — building-maps が空間バランスで優位。前回(Tropical Resort, 小規模)とは逆の結論
+**Goal:** Build the same Design Brief (Classic Roblox Farm, 6-zone large-scale map) in parallel under 3 conditions to evaluate skill effectiveness at large scale
+**Process:** roblox-design-consultant → Design Brief → 3 parallel subagents (building-maps / building-3d-objects / no-skill)
+**Outcome:** SUCCESS (comparison complete) — building-maps led in spatial balance. Opposite conclusion from the previous small-scale test (Tropical Resort)
 
-| 指標 | A: building-maps | B: building-3d-objects | C: no-skill |
+| Metric | A: building-maps | B: building-3d-objects | C: no-skill |
 |------|:---:|:---:|:---:|
 | Parts | 1,188 | 1,445 | **3,209** |
 | MCP calls | 34 | 31 | **23** |
 | Duration (min) | 14.5 | 14.4 | **7.4** |
 | Tokens | 88,028 | 87,886 | **72,380** |
 | Zones completed | 6/6 | 6/6 | 6/6 |
-| Validation | 0 errors ✓ | 0 errors ✓ | 未実施 |
-| Folder hierarchy | MapRoot + zone folders ✓ | MapRoot + zone folders ✓ | Model直下 |
-| Orientation issues | やや少 | 中 | 中 |
-| Overlap issues | 少 | **多** | 中 |
+| Validation | 0 errors ✓ | 0 errors ✓ | Not run |
+| Folder hierarchy | MapRoot + zone folders ✓ | MapRoot + zone folders ✓ | Flat under Model |
+| Orientation issues | Low-moderate | Moderate | Moderate |
+| Overlap issues | Low | **High** | Moderate |
 | Environment settings | PointLight only | PointLight only | **ClockTime + Atmosphere** |
-| **User rating (best)** | **1位** | 3位 | 2位 |
+| **User rating (best)** | **1st** | 3rd | 2nd |
 
 **User visual assessment:**
-- building-maps: 全体のバランス感が最も自然。向き違いも比較的少ない
-- building-3d-objects: 重なりの問題が多いが、マップ向けスキルではないので想定内
-- no-skill: 効率は高いが空間バランスではmapsに劣る
-- 色・マテリアル: 3つとも良好
-- 全3エージェントに向き違いパーツあり（大差なし）
+- building-maps: Most natural overall balance; relatively fewer orientation issues
+- building-3d-objects: Many overlap issues, expected since this skill is not intended for maps
+- no-skill: High efficiency, but inferior spatial balance compared to maps
+- Colors & materials: Good across all 3
+- All 3 agents had some misoriented parts (little difference between them)
 
 **Key findings:**
 
-- building-maps のトップダウン6フェーズが大規模マップで空間バランス優位を実現。前回(100×100)ではno-skillが優位だったが、今回の大規模(~500×500+)ではスキルの構造化が効いた。
+- building-maps' top-down 6-phase workflow achieved superior spatial balance on a large-scale map. Whereas no-skill won on the smaller map (100×100), the skill's structure paid off at large scale (~500×500+).
   (Process - GREEN maps - HIGH)
-- パーツ数≠品質: no-skillが2.5倍のパーツ(3,209)を生成したが、ユーザー評価ではmaps(1,188)が最良。パーツ数はKPIとして不適切。
+- Part count != quality: no-skill generated 2.5× more parts (3,209), yet users rated maps (1,188) highest. Part count is a poor KPI.
   (Process - GREEN maps - HIGH)
-- スキルの時間コスト(2倍)は大規模マップでは空間品質で回収される。小規模では回収されない（前回結論）。→ スケール依存性あり。
+- The skill's 2× time overhead is recovered through spatial quality on large maps, but not on small maps (previous conclusion) → scale-dependent tradeoff.
   (Process - GREEN skills - MEDIUM)
-- building-maps Phase 6 が環境設定(Lighting/Atmosphere)を未カバー。Phase 6 の記述が「PointLight/SpotLight追加」と具体的すぎ、AIの視野をインスタンスレベルに制限した。no-skill は自発的にClockTime+Atmosphereを設定。過剰制約の典型例。
+- building-maps Phase 6 did not cover environment settings (Lighting/Atmosphere). The wording "add PointLight/SpotLight" was overly specific and narrowed the AI's focus to instance-level lights. no-skill proactively configured ClockTime + Atmosphere. Classic over-constraint example.
   (Process - RED maps - HIGH)
-- building-3d-objects はマップスケールでオーバーラップ多発。スキルスコープ外の使用であり、ルーティング正当性を再確認。
+- building-3d-objects produced frequent overlaps at map scale. This is out of scope for the skill and reconfirms routing boundaries.
   (Geometry - RED 3d-obj - HIGH / expected)
-- 色・マテリアル品質は Design Brief 品質に依存し、スキル有無に無関係。3回連続のA/Bテストで確認。
+- Color and material quality depended on Design Brief quality, not on whether a skill was used. Confirmed across 3 consecutive A/B tests.
   (Materials - GREEN all - HIGH)
-- 全3エージェントで向き違いパーツ発生。マップスケールでの全パーツ orientation audit は非現実的。
+- Orientation errors occurred across all 3 agents. Full-part orientation audits at map scale are impractical.
   (Geometry - RED all - MEDIUM)
 
 **Skill updates made:**
 
-- `building-maps/SKILL.md`: Phase 6 記述を拡張 — インスタンス限定の照明指示を削除し、環境設定全般を含む記述に変更
+- `building-maps/SKILL.md`: Expanded Phase 6 — removed instance-only lighting instruction and broadened it to cover overall environment settings
 
 **Open question resolution:**
 
-- "maps のPhase構造簡略化で効率改善?" → **COUNTER-EVIDENCE** — 大規模では Phase 構造が空間バランスに寄与。簡略化はリスク
-- "no-skill効率は Design Brief 薄い場合も一貫?" → **STILL OPEN** — 今回も詳細 Brief 使用
-- "共通バリデーションスクリプトで品質標準化?" → **STILL OPEN** — 両スキルが独自に0エラー達成。共通化の緊急性低い
-- "Origin anchor が空間精度を改善?" → **WEAKLY VALIDATED** — maps(anchor有)が最良バランスだが Phase 構造との交絡あり
-- "Map Mode を Object Mode オーケストレーションに?" → **STILL OPEN** — 未検証
+- "Does simplifying maps' Phase structure improve efficiency?" → **COUNTER-EVIDENCE** — Phase structure contributed to spatial balance at large scale; simplifying carries risk
+- "Is no-skill efficiency consistent even with a thin Design Brief?" → **STILL OPEN** — detailed Brief was used again
+- "Should a shared validation script standardize quality?" → **STILL OPEN** — both skills achieved 0 errors independently; low urgency
+- "Does Origin anchor improve spatial accuracy?" → **WEAKLY VALIDATED** — maps (with anchor) had the best balance, though confounded with Phase structure
+- "Should Map Mode orchestrate Object Mode builds?" → **STILL OPEN** — not yet tested
 
 **Open questions (LOW confidence - validate in future sessions):**
 
-- スキル優位のスケール閾値はどこか？ 100×100ではno-skill優位、500+ではmaps優位。200-400の中間スケールではどうか？
-- building-maps Phase 6 の環境設定拡張後、次回マップビルドでAIが自発的にLighting/Atmosphere設定を行うか？
-- マップスケールでの向き違いパーツ: ランドマーク(納屋、風車等)のみのスポットチェック検証は有効か？
-- Design Brief の品質が色・マテリアルの唯一の決定要因という結論は、曖昧な色指定(e.g.「暖かい感じ」)でも成立するか？
+- Where is the scale threshold where the skill pulls ahead? no-skill won at 100×100, maps won at 500+. What happens in the 200–400 mid-scale range?
+- After expanding building-maps Phase 6 environment settings, will the AI proactively configure Lighting/Atmosphere in the next map build?
+- For map-scale orientation issues: is spot-checking only landmarks (barn, windmill, etc.) effective?
+- Does the conclusion that Design Brief quality is the sole driver of color/material quality still hold with vague color prompts (e.g., "warm feeling")?
 
 ## 2026-02-28 - TropicalResortPark A/B/C Test (Maps vs 3DObj vs NoSkill)
 
-**Goal:** 同一 Design Brief (100×100 リゾート風トロピカル公園) を 3 条件で並列構築し、スキル効果を比較
-**Process:** Design Brief → 3 サブエージェント並列起動 (building-maps / building-3d-objects / no-skill)
-**Outcome:** SUCCESS (比較完了) — no-skill が効率・品質で優位、maps が階層で優位、3d-obj はスコープ不適合
+**Goal:** Build the same Design Brief (100×100 tropical resort park) in parallel under 3 conditions to compare skill effectiveness
+**Process:** Design Brief → 3 parallel subagents (building-maps / building-3d-objects / no-skill)
+**Outcome:** SUCCESS (comparison complete) — no-skill led in efficiency and quality, maps led in hierarchy, 3d-obj was out of scope
 
-| 指標 | A: building-maps | B: building-3d-objects | C: no-skill |
+| Metric | A: building-maps | B: building-3d-objects | C: no-skill |
 |------|:---:|:---:|:---:|
 | Parts | 152 | 156 | **181** |
 | MCP calls | 14 | 14 | **9** |
@@ -125,76 +125,74 @@ LOW confidence findings accumulate here until validated across sessions.
 - Would a shared validation script (used by both building-maps and building-3d-objects) standardize quality across skills?
 - The maps skill's Origin anchor pattern (invisible part at center) — does it actually improve spatial accuracy vs no anchor?
 
-## 2026-02-28 - ConferenceRoom 2nd attempt (ルール更新後の再ビルド検証)
+## 2026-02-28 - ConferenceRoom 2nd attempt (Post-Rule-Update Rebuild Verification)
 
-**Goal:** 前回反省後にルール更新済みSKILLで再ビルドし、修正効果を確認
-**Outcome:** FAILURE — 4件の欠陥が再発または新規発生
+**Goal:** Rebuild with the updated SKILL rules after the previous retrospective to verify whether the fixes took effect
+**Outcome:** FAILURE — 4 defects recurred or newly appeared
 
-| 項目 | 値 |
+| Item | Value |
 |------|-----|
-| Sphere/Cylinder foliage | ❌ 4回目再発（"Blocks or Cylinders"がCylinder許可だったため）|
-| Planter orientation | ❌ 横倒し（Cylinder axis=X 未適用）|
-| Chair seat Y=0 | ❌ 新規発生（floorTop + legH + seatH/2 未計算）|
-| Floating parts | ❌ 絶対座標エラーによる部品漂流 |
-| White-out | ❌ 椅子が白色（Design Brief カラー未適用）|
+| Sphere/Cylinder foliage | ❌ 4th recurrence ("Blocks or Cylinders" was interpreted as allowing Cylinders) |
+| Planter orientation | ❌ Lying sideways (Cylinder axis=X rule not applied) |
+| Chair seat Y=0 | ❌ New defect (floorTop + legH + seatH/2 not computed) |
+| Floating parts | ❌ Parts drifted due to absolute coordinate errors |
+| White-out | ❌ Chairs rendered white (Design Brief color ignored) |
 
 **Key findings:**
 
-- Post-Build Gate item 5 "Blocks or Cylinders" がCylinder許可と解釈された。
-  "Blocks OR Cylinders" は曖昧すぎ。正確には"Block ONLY"が必要。
+- Post-Build Gate item 5 "Blocks or Cylinders" was interpreted as allowing Cylinders.
+  "Blocks OR Cylinders" is too ambiguous; it must explicitly specify "Block ONLY".
   (Design - RED - HIGH)
-- Chair seat Position.Y = 0 が使われ、床に埋没。
-  floorTop → legH → seatH の連鎖計算が必要。gotchas.mdに未記載だった。
+- Chair seat Position.Y = 0 was used, sinking chairs into the floor.
+  Requires chained calculation `floorTop → legH → seatH`, which was missing from `gotchas.md`.
   (Geometry - RED - HIGH)
-- 浮遊パーツ：絶対座標禁止ルール(SKILL.md Anti-Patterns)が適用されなかった。
-  部品がモデル外のworkspace直下に配置されている。
+- Floating parts: the anti-pattern banning absolute coordinates (SKILL.md Anti-Patterns) was not followed.
+  Parts were placed directly under `workspace` outside the model.
   (Geometry - RED - MEDIUM)
-- 椅子が白色（Design Brief はエスプレッソ RGB(50,45,42)）。大量の白椅子が
-  ルームを白飛びさせる。設計仕様カラーが無視された。
+- Chairs were white (Design Brief specified espresso RGB(50,45,42)). Many white chairs
+  washed out the room; design-brief colors were ignored.
   (Materials - RED - HIGH)
-- **Meta-finding**: ルールを追加しても繰り返し失敗が続いている。原因仮説:
-  supplementary docs は "Read when relevant" のため、エージェントが適切なタイミングで
-  読まない。Post-Build Gateに実行コードを入れる戦略は正しいが、エージェントが
-  Gate item 7 (seat Y) などの新規追加を認識する前にビルドが完了してしまっている可能性。
+- **Meta-finding**: Failures keep recurring despite adding rules. Hypothesis:
+  supplementary docs are marked "Read when relevant", so agents skip them at the critical time.
+  Putting executable checks in the Post-Build Gate is the right strategy, but agents may
+  finish building before noticing newly added Gate items like item 7 (seat Y).
   (Process - RED - HIGH)
 
 **Skill updates made:**
 
-- `SKILL.md`: Post-Build Gate item 5 修正 — "Blocks OR Cylinders" → "Block parts ONLY (Enum.PartType.Block); Sphere AND Cylinder both banned as primary foliage"
-- `SKILL.md`: Post-Build Gate item 7 追加 — seat Y position verification code
-- `docs/gotchas.md`: "Multi-part furniture: seat Y must be derived from leg height" 追加（floorTop→legH→seatH→backH の連鎖計算パターン）
-- `docs/design-wisdom.md`: "Light-colored upholstered furniture causes room white-out" 追加（椅子は最低1チャンネル≤150 ルール）
+- `SKILL.md`: Updated Post-Build Gate item 5 — "Blocks OR Cylinders" → "Block parts ONLY (Enum.PartType.Block); Sphere AND Cylinder both banned as primary foliage"
+- `SKILL.md`: Added Post-Build Gate item 7 — seat Y position verification code
+- `docs/gotchas.md`: Added "Multi-part furniture: seat Y must be derived from leg height" (chained calculation pattern: floorTop → legH → seatH → backH)
+- `docs/design-wisdom.md`: Added "Light-colored upholstered furniture causes room white-out" (at least one RGB channel <= 150 for chairs)
 
 **Open question resolution:**
 
 - "Does Post-Build Gate vegetation check (item 5) prevent 4th recurrence?"
-  → REFUTED — "Blocks or Cylinders" という表現がCylinder許可と解釈された。
-    "Block ONLY" に修正済み。
+  → REFUTED — "Blocks or Cylinders" was interpreted as permitting Cylinders.
+    Updated to "Block ONLY".
 
 **Open questions (LOW confidence - validate in future sessions):**
 
-- Post-Build Gate の item 6/7 検証コードがエージェントに実際に実行されるか？
-  コード内の `ConferenceRoom` というハードコードされたモデル名が
-  異なるビルドでは機能しない可能性がある。汎用的な名前探索に変更すべきか？
-- 繰り返し失敗の根本原因がドキュメントの内容ではなくエージェントの読み込み順序に
-  ある可能性がある。SKILL.md に直接書かれた内容は読まれ、supplementary docs は
-  スキップされている可能性はないか？
+- Does the agent actually execute the Post-Build Gate item 6/7 verification code?
+  The hardcoded model name `ConferenceRoom` in the snippet may not work for other builds. Should it use generic name lookup instead?
+- The root cause of recurring failures may be agent read order rather than doc content:
+  is content directly in SKILL.md read while supplementary docs are skipped?
 
-## 2026-02-28 - ConferenceRoom (大型・モダンウォームウッド, ロールプレイ用)
+## 2026-02-28 - ConferenceRoom (Large Modern Warm-Wood, Roleplay)
 
-**Goal:** ウォームウッド × モダンオフィス大型会議室（10人以上, 36×20×18 studs）
+**Goal:** Warm-wood modern office large conference room (10+ people, 36×20×18 studs)
 **Process:** roblox-design-consultant → Design Brief → roblox-object-builder (Autonomous)
-**Outcome:** PARTIAL — ビルド自体は技術的に成功（148パーツ）、しかし4件の視覚的欠陥
+**Outcome:** PARTIAL — build succeeded technically (148 parts), but had 4 visual defects
 
-| 項目 | 値 |
+| Item | Value |
 |------|-----|
 | Parts | 148 |
 | Retries | 0 |
 | pcall failures | 0 |
-| Sphere for foliage | ❌ 3回目の再発 |
-| Chair orientation | ❌ 3回目の再発（ルール存在するが未適用） |
-| Table props readability | ❌ 初回検出（単一シリンダー） |
-| Win_Sill embedded | ❌ ルール存在するが未適用 |
+| Sphere for foliage | ❌ 3rd recurrence |
+| Chair orientation | ❌ 3rd recurrence (rule exists but not applied) |
+| Table props readability | ❌ First occurrence (single cylinder) |
+| Win_Sill embedded | ❌ Rule exists but not applied |
 
 **Key findings:**
 
@@ -242,40 +240,40 @@ LOW confidence findings accumulate here until validated across sessions.
   reliably have the opening part available when placing trim, or does it need to
   be explicitly named/anchored in Phase 1?
 
-## 2026-02-28 - SF Conference Room (SFスタイル・ロールプレイ用会議室)
+## 2026-02-28 - SF Conference Room (Sci-Fi Roleplay Conference Room)
 
-**Goal:** SFスタイル会議室（ロールプレイ系, 8〜12人, ホワイト+ネオンブルー）
+**Goal:** Sci-Fi conference room (roleplay, 8–12 people, white + neon blue)
 **Process:** roblox-design-consultant → Design Brief → roblox-object-builder (Autonomous)
-**Outcome:** PARTIAL — ビルド自体は技術的に成功（0ドリフト, 0 pcall失敗）、しかしユーザーが「スケールが小さかった」と報告
+**Outcome:** PARTIAL — technically successful (0 drift, 0 pcall failures), but user reported the scale felt too small
 
-| 項目 | 値 |
+| Item | Value |
 |------|-----|
 | Parts | 136 |
 | Retries | 0 |
 | pcall failures | 0 |
 | Position drift | 0.00 studs |
 | Anchor leaks | 0 |
-| Scale feel | ❌ 希望より小さかった（天井 14 studs → ≥ 16 studs 必要） |
+| Scale feel | ❌ Smaller than expected (ceiling 14 studs → needs >= 16 studs) |
 
 **Key findings:**
 
-- Design-consultant の Player Scale Reference「天井高（室内）: 10〜14 studs」に
-  多人数閉鎖空間の例外がなく、Design Brief に 14 studs を指定してしまった。
-  design-wisdom.md には会議室 ≥ 16 studs ルールが存在するが design-consultant は参照できない。
+- Design-consultant's Player Scale Reference ("Ceiling height (indoor): 10–14 studs") lacked an
+  exception for multi-occupant enclosed rooms, so the Design Brief specified 14 studs.
+  `design-wisdom.md` has the conference room >= 16 studs rule, but design-consultant cannot read it.
   (Design - RED - HIGH)
-- roblox-object-builder SKILL.md の Scale Reference「Ceiling: 10-14」も同様の矛盾を抱えていた。
+- `roblox-object-builder` SKILL.md's Scale Reference ("Ceiling: 10-14") had the same inconsistency.
   (Process - RED - MEDIUM)
-- 椅子・テーブルの脚が床を貫通していた（スクリーンショットで確認）。
-  脚の高さが固定値で指定されており、「座面底 → 床上面」のギャップから算出されていなかった。
-  SDV の Relative CFrame は位置ズレを防いだが、サイズ計算には適用されなかった。
+- Chair and table legs penetrated the floor (confirmed via screenshot).
+  Leg height was hardcoded instead of derived from the gap between seat bottom and floor top.
+  SDV's Relative CFrame prevented position drift, but was not applied to size calculation.
   (Geometry - RED - HIGH)
 
 **Skill updates made:**
 
-- `roblox-design-consultant/SKILL.md`: Player Scale Reference に「4人以上の閉鎖空間: ≥ 16 studs」行を追加
-- `roblox-object-builder/SKILL.md`: Scale Reference の Ceiling を「10-14 (corridor/personal), 16+ (4+ occupant room)」に更新
-- `docs/gotchas.md`: 「Bridging parts penetrate floor when height is a constant」追加（脚高さは gap から算出する必須パターン）
-- `SKILL.md`: Post-Build Gate に「Floor penetration: leg bottom ≥ floorTop」チェックを追加
+- `roblox-design-consultant/SKILL.md`: Added "Enclosed room for 4+ occupants: >= 16 studs" to Player Scale Reference
+- `roblox-object-builder/SKILL.md`: Updated Scale Reference Ceiling to "10-14 (corridor/personal), 16+ (4+ occupant room)"
+- `docs/gotchas.md`: Added "Bridging parts penetrate floor when height is a constant" (mandatory gap-derived leg height pattern)
+- `SKILL.md`: Added "Floor penetration: leg bottom >= floorTop" check to Post-Build Gate
 
 **Open question resolution:**
 
@@ -286,28 +284,28 @@ LOW confidence findings accumulate here until validated across sessions.
 
 **Open questions (LOW confidence - validate in future sessions):**
 
-- 天井高が ≥ 16 studs に修正された次回会議室で、ユーザーの「大きさ感」が改善されるか確認が必要。
-- Design-consultant が roblox-object-builder の design-wisdom.md を参照できないアーキテクチャ上の
-  限界がある。重複ルールの維持コストが増えるため、共通スケール参照の一元化を検討すべきか？
+- Verify whether the user's perception of room scale improves in the next conference room build with ceiling height >= 16 studs.
+- Architectural limitation: design-consultant cannot read roblox-object-builder's `design-wisdom.md`.
+  Maintaining duplicated rules adds cost — should we centralize a shared scale reference?
 
-## 2026-02-27 - Conference Room (企業シミュレーター向け中会議室)
+## 2026-02-27 - Conference Room (Mid-Size Room for Corporate Simulator)
 
-**Goal:** カジュアル・スタートアップ風の中会議室（8〜10人収容, ナチュラル×オレンジ, ガラス壁）
+**Goal:** Casual startup-style mid-size conference room (8–10 people, natural + orange, glass walls)
 **Process:** roblox-design-consultant → Design Brief → roblox-object-builder (Autonomous)
-**Outcome:** PARTIAL — 色・マテリアルは成功、スケール・位置・植物・照明で欠陥
+**Outcome:** PARTIAL — colors and materials succeeded; defects in scale, positioning, vegetation, and lighting
 
-| 項目 | 値 |
+| Item | Value |
 |------|-----|
 | Parts | 79 |
 | Retries | 0 |
 | pcall failures | 0 |
-| CSG | 0（casual style, 適切） |
+| CSG | 0 (casual style, appropriate) |
 | Colors match brief | ✅ |
-| Scale feel | ❌ 1.5〜2倍必要 |
-| Chair orientation | ❌ 全台逆向き |
-| Furniture position drift | ❌ 多数ズレあり |
-| Vegetation | ❌ Sphere使用（Block-firstに違反） |
-| Lighting | ❌ 明るすぎ（屋内用プリセット未適用） |
+| Scale feel | ❌ Needs 1.5–2× scale |
+| Chair orientation | ❌ All reversed |
+| Furniture position drift | ❌ Multiple offsets |
+| Vegetation | ❌ Used Sphere (violates Block-first) |
+| Lighting | ❌ Too bright (no indoor preset applied) |
 
 **Key findings:**
 
@@ -353,7 +351,7 @@ LOW confidence findings accumulate here until validated across sessions.
 
 ## 2026-02-27 - Wood House Kitchen A/B Test (Skill vs No-Skill)
 
-**Goal:** ウッドハウスのおしゃれなキッチン（単体）を Hybrid 3-Phase (skill) vs ワンショット (no-skill) で比較。
+**Goal:** Compare Hybrid 3-Phase (skill) vs one-shot (no-skill) on a stylish wooden-house kitchen (standalone).
 
 **Outcome:** PARTIAL — both builds had clear visual defects; no-skill had better overall layout feel;
 skill had slightly higher part count and self-evaluation score but exhibited critical positioning bugs.
@@ -402,11 +400,11 @@ skill had slightly higher part count and self-evaluation score but exhibited cri
 
 - `docs/gotchas.md`: Added "Co-planar surface Z-fighting" — universal +0.05 rule for any two
   co-planar surfaces (not just embedded; flush-mount cases too). Process-level, no object-specific code.
-- `docs/gotchas.md`: Added "子パーツの位置は親のCFrameから相対計算する" — all sub-components
+- `docs/gotchas.md`: Added "Derive child part positions relative to parent CFrame" — all sub-components
   of multi-part objects must derive CFrame from parent. No hardcoded absolute Y. Process-level rule.
 - `docs/csg-guide.md`: Full rewrite to process-oriented knowledge. Removed all object-specific
   code snippets (kitchen sink, stove, range hood). Replaced with:
-  - Core Principle: 「凹みがあるなら CSG」判断フロー
+  - Core Principle: "If it has a recess, use CSG" decision flow
   - What Works: 5 process steps that lead to successful CSG
   - What Fails: 4 anti-patterns with root causes (floating overlays, position-only CFrame, etc.)
   - Minimum CSG Usage: theme-agnostic quality gate
@@ -424,52 +422,51 @@ skill had slightly higher part count and self-evaluation score but exhibited cri
 
 ---
 
-## 2026-02-26 - Pagoda A/B Test (五重塔, Skill vs No-Skill)
+## 2026-02-26 - Pagoda A/B Test (Five-Storied Pagoda, Skill vs No-Skill)
 
-**Goal:** 五重塔 (Five-storied Pagoda) を Hybrid 3-Phase (skill) vs ワンショット (no-skill) で比較。
-Material scale rule (DES-036) と 均一品質ルール (DES-037) の初回検証。
+**Goal:** Compare Hybrid 3-Phase (skill) vs one-shot (no-skill) on a Five-Storied Pagoda.
+First verification of the Material scale rule (DES-036) and uniform quality rule (DES-037).
 
-**Outcome:** SUCCESS (スキルあり優位。DES-036/DES-037 有効確認。新たな欠陥 DES-039 発見)
+**Outcome:** SUCCESS (with-skill led; DES-036/DES-037 validated; new defect DES-039 identified)
 
 **Objects tested:**
 
 | Build | Parts | Floor uniformity | Roof material | Winner |
 |-------|-------|-----------------|---------------|--------|
-| WithSkill | 140 | 26/26/26/26/26 (完全均一) | SmoothPlastic確認 | 全体品質・配色 |
-| WithoutSkill | 158 | 不明 | Neon金縁リング使用 | WedgePart軒の造形 |
+| WithSkill | 140 | 26/26/26/26/26 (completely uniform) | SmoothPlastic confirmed | Overall quality & palette |
+| WithoutSkill | 158 | Unknown | Used Neon gold-trim rings | WedgePart roof eaves |
 
 **User visual assessment (from screenshots):**
-- WithSkill (Image 2): 落ち着いた茶+グレーグリーンの本格的な配色。均一品質。
-  ただし屋根がフラット — 反り軒がなく五重塔のシルエット識別度がやや低い。
-- WithoutSkill (Image 1): WedgePartによる反り軒が五重塔らしいシルエットを形成。
-  しかしNeonネオン黄色リングが全体を支配し「お祭り玩具」感。配色が崩壊。
+- WithSkill (Image 2): Authentic, restrained brown + gray-green palette with uniform quality.
+  However, the roofs were flat — lacking upturned eaves, reducing silhouette recognizability as a pagoda.
+- WithoutSkill (Image 1): WedgePart upturned eaves gave a convincing pagoda silhouette.
+  However, bright Neon yellow rings dominated the structure, making it look like a festival toy and breaking the color palette.
 
-**Verdict:** スキルありが全体的に優位。ただしWedgePart軒の欠落は明確な改善点。
+**Verdict:** With-skill won overall, though missing WedgePart eaves is a clear area to improve.
 
 **Key findings:**
 
-- DES-029 (Neon大面積禁止) が視覚的に再確認。NoSkillのNeon金縁リングが
-  塔のシルエットを乗っ取った。SkillのSmoothPlastic遵守が効果的。
+- DES-029 (ban large Neon areas) visually reconfirmed: NoSkill's Neon gold-trim rings
+  hijacked the tower silhouette, while Skill's SmoothPlastic discipline worked well.
   (Materials - GREEN skill / RED no-skill - HIGH)
-- DES-037 (均一品質・exemplar-clone) が機能。5層すべて26パーツ均一達成。
-  Lost in the Middle は発生しなかった。
+- DES-037 (uniform quality / exemplar-clone) worked: all 5 stories hit an exact 26 parts each.
+  No "Lost in the Middle" degradation occurred.
   (Process - GREEN - HIGH)
-- DES-036 (大面積SmoothPlastic) が機能。SkillはSmoothPlastic確認済み。
+- DES-036 (SmoothPlastic on large surfaces) worked: Skill consistently used SmoothPlastic.
   (Materials - GREEN - HIGH)
-- DES-018 (Block-first) を厳格適用した結果、五重塔の反り軒 (WedgePart)
-  が使われず、フラット屋根になった。日本建築の屋根プロファイルにおいて
-  WedgePartは装飾ではなくシルエットの核心要素。
+- Strict enforcement of DES-018 (Block-first) prevented using WedgeParts for upturned eaves,
+  resulting in flat roofs. For traditional Japanese roof profiles,
+  WedgeParts are core silhouette elements rather than optional decoration.
   (Design - RED - HIGH)
 
 **Skill updates made:**
 - `docs/design-wisdom.md`: Added [DES-039] "WedgePart roof eaves for temple/pagoda
-  architecture" — Block-firstの例外として明示。五重塔・神社・茶室・城のトリガーリスト付き。
+  architecture" — explicit exception to Block-first, with trigger list (pagoda, shrine, teahouse, castle).
 
 **Open questions (LOW confidence - validate in future sessions):**
-- DES-039のWedgePart角度(math.rad(15))は適切か？実際に使ってみて調整が必要かもしれない。
-- 均一品質ルール(DES-037)は今回の単純な塔構造で成功したが、不均一な複合物体
-  (城・邸宅など)でも機能するか？
-- スキルなしの158パーツは構造的に何が多いのか確認できず。詳細な内訳分析が必要。
+- Is the DES-039 WedgePart angle (`math.rad(15)`) appropriate? May need tuning in practice.
+- The uniform quality rule (DES-037) worked on this repetitive tower structure, but does it hold for heterogeneous multi-part structures (castles, mansions, etc.)?
+- Could not determine what made up the extra parts in no-skill's 158 parts; needs detailed breakdown analysis.
 
 ---
 
@@ -491,7 +488,7 @@ was inferior overall; no-skill produced more Roblox-appropriate aesthetics.
 **User visual assessment (from screenshots):**
 - WithSkill: Torii gate + bridge are well-crafted, but pine/bamboo are rough
   ("Lost in the Middle"). Material choices (Sandstone/Slate on large surfaces)
-  create GModっぽい dated look. Color palette too muted.
+  create a dated GMod-like look. Color palette too muted.
 - WithoutSkill: Block-style cube trees feel more Roblox-appropriate. Cultural
   elements richer (karesansui, tsukubai, cherry blossoms, azaleas). Some
   overlap issues but overall resolution/aesthetic is better.
@@ -545,8 +542,8 @@ was inferior overall; no-skill produced more Roblox-appropriate aesthetics.
 ## 2026-02-26 - Skill vs No-Skill A/B Test (Fountain + Triumphal Arch, CSG focus)
 
 **Goal:** Compare `roblox-object-builder` skill vs no-skill performance on two objects:
-1. Decorative Fountain (噴水) — medium complexity, CSG donut basin
-2. Triumphal Arch (凱旋門) — CSG-heavy, semicircular arch opening + oculus window
+1. Decorative Fountain — medium complexity, CSG donut basin
+2. Triumphal Arch — CSG-heavy, semicircular arch opening + oculus window
 
 **Outcome:** PARTIAL — both builds required post-hoc correction; key gaps identified in
 Phase 3 verification template and CSG arch pattern documentation.
@@ -704,9 +701,9 @@ across multiple subjects (car, park, PC desk) to determine optimal build archite
 | Detail depth | 3.00 | 3.80 | 4.00 |
 
 **User scoring (Round 5, qualitative):**
-- Hybrid+Fix: "かなり良い。向き間違いゼロ。重なりは一部あるが致命的ではない"
-- OneShotOrient: "Detailsが少なく簡素。向き間違いあり"
-- OneShotPlus: "全体的に悪化した印象。向き間違いあり"
+- Hybrid+Fix: "Very good. Zero orientation errors. Some minor overlaps but nothing critical."
+- OneShotOrient: "Sparse details and simplistic. Has orientation errors."
+- OneShotPlus: "Overall feels worse. Has orientation errors."
 
 **Skill updates made:**
 - `SKILL.md`: Added "Hybrid 3-Phase Mode" as new Build Mode with full workflow
@@ -743,18 +740,18 @@ across multiple subjects (car, park, PC desk) to determine optimal build archite
 
 ## 2026-02-26 - PastelStudsPark (Detail Retrofit)
 
-**Goal:** RobloxらしいStudsスタイルのパステル公園を、近景でも判読できる装飾品質まで改善する（木・ベンチ・噴水・花・アーチ）。
+**Goal:** Improve a Roblox-style Studs pastel park to close-up readable decoration quality (trees, benches, fountain, flowers, arch).
 
-**Outcome:** PARTIAL (位置/スケールは解消、装飾の可読性と表現密度で追加改善が必要)
+**Outcome:** PARTIAL (positioning and scale fixed; decoration readability and detail density still need improvement)
 
 **MCP calls:** 8 (initial build -> geometry fix attempt -> bench/tree/fountain checks -> detail rebuild -> bench rebuild)
 
 **User-validated checks:**
-- Positioning: 問題なし（修正後）
-- Lighting: 問題なし
-- Scale: 問題なし
-- Remaining readability concerns: 噴水・花・アーチ
-- Process concern: CSGを避けた印象（実質CSGなし）
+- Positioning: OK (after fix)
+- Lighting: OK
+- Scale: OK
+- Remaining readability concerns: fountain, flowers, arch
+- Process concern: appeared to avoid CSG (effectively no CSG used)
 
 **Key findings:**
 
@@ -780,9 +777,9 @@ across multiple subjects (car, park, PC desk) to determine optimal build archite
 
 ## 2026-02-26 - Sci-Fi Arch Gate
 
-**Goal:** CSGを含むSci-Fiスタイルのアーチゲート（柱2本 + クロスバー + アーチ穴あけ + Neonアクセント）
+**Goal:** Sci-Fi style arch gate with CSG (2 pillars + crossbar + arch cutout + Neon accents)
 
-**Outcome:** PARTIAL (修正1回で完成)
+**Outcome:** PARTIAL (completed after 1 fix pass)
 
 **MCP calls:** 4 (base shapes -> CSG subtract -> neon accents -> UsePartColor fix)
 
@@ -964,41 +961,41 @@ Neither error was caught by existing skill rules. Both are now documented.
 
 ## 2026-03-01 - ElementalSwordCollection A/B Test (building-3d-objects vs no-skill, Variant Set)
 
-**Goal:** 5種属性剣バリアントセット（炎・水・雷・毒・聖）を建設、スキルあり/なしで品質比較
-**Process:** roblox-design-consultant → Design Brief (Variant Set) → 2エージェント並列（building-3d-objects / no-skill）
-**Outcome:** FAILURE (スキルなし優位) — WedgePart向きバグ、デザイン創造性でスキルなしが逆転
+**Goal:** Build a 5-element sword variant set (Fire, Water, Lightning, Poison, Holy) and compare quality with vs. without skill
+**Process:** roblox-design-consultant → Design Brief (Variant Set) → 2 parallel agents (building-3d-objects / no-skill)
+**Outcome:** FAILURE (no-skill won) — WedgePart orientation bug and stronger design creativity gave no-skill the edge
 
-| 指標 | WithSkill | WithoutSkill |
+| Metric | WithSkill | WithoutSkill |
 |------|:---------:|:------------:|
 | Parts | 87 | 88 |
-| CSG使用 | SubtractAsync（面取り） | UnionAsync（面取り） |
-| 検証スクリプト | ✅ 実行・エラー0 | ❌ 未実施 |
-| 刀身先端向き | ❌ 横向き（WedgePart回転ミス） | ✅ 正常（上向き） |
-| クロスガード演出 | ❌ 平坦 | ✅ 斜め配置で動的 |
-| 色の細かさ | △ | ✅ より細かい |
-| **ユーザー評価** | **2位** | **1位** |
+| CSG usage | SubtractAsync (beveling) | UnionAsync (beveling) |
+| Validation script | ✅ Executed, 0 errors | ❌ Not run |
+| Blade tip orientation | ❌ Sideways (WedgePart rotation error) | ✅ Correct (pointing up) |
+| Crossguard design | ❌ Flat | ✅ Angled for dynamic silhouette |
+| Color detail | △ | ✅ Finer detail |
+| **User rating** | **2nd** | **1st** |
 
 **Key findings:**
 
-- WedgePart のデフォルト向きがドキュメント未記載。+Z方向にテーパーするため、刀身先端（上向き）にするには明示的なCFrame回転が必要。platform-rules.mdにCylinder向きと同様の記述がなかった。
+- WedgePart default orientation was undocumented. It tapers along +Z, so making a blade tip point upward requires an explicit CFrame rotation. `platform-rules.md` lacked an entry equivalent to Cylinder orientation.
   (Geometry - RED - HIGH)
-- 4フェーズ遵守 + 3ドキュメント読み込み + 検証スクリプト実行 の手続きコストにより、エージェントの認知予算がデザイン創造性から手続き遵守にシフト。クロスガードの傾斜演出・色の細かい差分など視覚的工夫がスキルなし側に劣った。
+- Procedural overhead (4 phases + reading 3 docs + running validation script) shifted the agent's cognitive budget from design creativity to process compliance. Angled crossguards and finer color accents were weaker than the no-skill build.
   (Process - RED - MEDIUM)
-- スキルなし側が CSG ではなくパーツの傾斜配置でクロスガードに動的な視覚効果を出した。CSG面取りより単純なパーツ回転の方が視覚的インパクトが高い場合がある。
+- The no-skill agent created dynamic crossguards through angled part placement rather than CSG. Simple part rotation can sometimes yield greater visual impact than CSG beveling.
   (Design - RED - MEDIUM)
-- バリアントセットの数値的品質（パーツ数・エラー数）は両者ほぼ同等。ユーザー視覚評価での差は全て「創造的デザイン判断」の差に帰着した。
+- Quantitative variant-set quality (part counts, error counts) was nearly identical between both agents. The difference in user visual rating came down entirely to creative design judgment.
   (Process - neutral - HIGH)
 
 **Skill updates made:**
 
-- `building-3d-objects/docs/platform-rules.md`: Section 6「WedgePart Orientation」追加 — デフォルト向き・方向テーブル・アンチパターンを記載
+- `building-3d-objects/docs/platform-rules.md`: Added Section 6 "WedgePart Orientation" — default orientation, direction table, and anti-patterns
 
 **Open question resolution:**
 
-- "均一品質ルール(DES-037)は不均一な複合物体でも機能するか？" → **WEAKLY VALIDATED** — バリアントセットで両エージェント5/5完成。ただし品質差はデザイン創造性に帰因し、均一性ルールの有効性とは別問題
+- "Does the uniform quality rule (DES-037) hold for heterogeneous composite objects?" → **WEAKLY VALIDATED** — both agents completed 5/5 variants in the set, though quality differences stemmed from design creativity rather than uniformity rules
 
 **Open questions (LOW confidence - validate in future sessions):**
 
-- 手続きコスト（フェーズ遵守・ドキュメント読み込み）が品質に与える影響はオブジェクトの複雑さと相関するか？単純なオブジェクトほどスキルが足を引っ張る仮説。
-- WedgePart向きの修正（platform-rules.md追記）後、次回ビルドで刀身先端が正しく上を向くか検証が必要。
-- スキルの価値が「技術的失敗の防止」に特化しているなら、デザイン創造性への干渉を最小化するためにフェーズ数を減らすことで純粋品質が向上するか？
+- Does the impact of procedural overhead (phase compliance, doc reading) on quality correlate with object complexity? Hypothesis: the simpler the object, the more the skill gets in the way.
+- After documenting WedgePart orientation (`platform-rules.md`), verify that blade tips point upward properly in the next build.
+- If the skill's primary value is preventing technical failures, would reducing the number of phases minimize interference with design creativity and improve overall quality?

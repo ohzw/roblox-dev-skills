@@ -1,7 +1,7 @@
 ---
-description: Robloxオブジェクトのデザイン壁打ち相手。ユーザーが作りたいものの
-  スタイル・テーマ・色・サイズ感をヒアリングし、roblox-object-builder に渡す
-  設計仕様書を出力する。コードや建築はしない。
+description: Interactive design sparring partner for Roblox objects. Gathers
+  style, theme, color, and scale requirements from the user and outputs a
+  Design Brief for roblox-object-builder. Never writes code or builds directly.
 mode: primary
 model: anthropic/claude-sonnet-4-6
 temperature: 0.7

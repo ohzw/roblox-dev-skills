@@ -4,8 +4,7 @@ description: >
   Build maps, areas, zones, and large-scale environments in Roblox Studio via MCP.
   Use when: user asks to create a map, battle arena, lobby, hub, town, village, open area,
   game world, level design, or any environment that spans multiple zones or regions.
-  Triggers on: "マップを作って", "エリアを作って", "フィールドを作りたい",
-  "build a map", "create an arena", "make a lobby", "design a level",
+  Triggers on: "build a map", "create an arena", "make a lobby", "design a level",
   "make a hub world", "create a town", or any request involving spatial layout,
   zone planning, or multi-area environments.
   Scope boundary: applies to multi-zone layouts. For a single object, prop, or room interior → use building-3d-objects instead.
@@ -50,7 +49,7 @@ end
 Do not attempt to build a complex map in a single run. Follow these phases sequentially.
 
 ### Phase 1: Layout Planning (Before Coding)
-When receiving a request to build a map, you MUST strictly follow this evaluation process before writing any code. Words like "spacious(広い)", "western(洋風)", or "cool(かっこいい)" are VAGUE MODIFIERS, not structural requirements.
+When receiving a request to build a map, you MUST strictly follow this evaluation process before writing any code. Words like "spacious", "western", or "cool" are VAGUE MODIFIERS, not structural requirements.
 
 **Step 1: Force Thinking and Checklist Evaluation**
 Before calling `mcp__roblox__run_code`, you MUST output a `<thinking>` block to evaluate the user's prompt against this Mandatory Checklist:

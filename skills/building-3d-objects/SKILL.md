@@ -5,7 +5,7 @@ description: >
   Use when: user asks to create, build, or place a single physical object —
   furniture, animals, vehicles, gates, towers, decorations, street props,
   room interiors, or any individual tangible structure.
-  Triggers on: "○○を作って", "○○を置いて", "build me a ___", "create a ___",
+  Triggers on: "build me a ___", "create a ___", "place a ___",
   "make a ___" in the context of Roblox Studio.
   Also use when user mentions CSG, Union, Subtract, Part placement, or 3D modeling
   in Roblox. If the user is in a Roblox project and asks to "make" or "build"
@@ -93,7 +93,7 @@ After the build is visually complete, you MUST execute the validation script to 
 1. Read the contents of `scripts/validate.luau`.
 2. Adapt the `TARGET_MODEL_NAME` variable.
 3. Execute the script via `run_code`.
-4. **回帰ループ**: If the script outputs any `[ERROR]` or `[WARN]`, you MUST return to Phase 3, fix the code, and re-verify.
+4. **Regression loop**: If the script outputs any `[ERROR]` or `[WARN]`, you MUST return to Phase 3, fix the code, and re-verify.
 
 ## Supplementary Documentation
 
