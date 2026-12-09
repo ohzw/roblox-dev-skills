@@ -24,7 +24,7 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 | [`roblox-design-consultant`](./skills/roblox-design-consultant/SKILL.md) | 抽象的なアイデアから対話で要件を整理し、作風・寸法・素材・主要構成をまとめたDesign Briefを作成します。Luaの記述やStudio上の変更は行いません。 | なし |
 | [`building-3d-objects`](./skills/building-3d-objects/SKILL.md) | 小物・家具・乗り物・部屋の内装など、1つの `Model` に収まる対象を4フェーズで制作・検証します。CSG造形、関連バリエーションの順次制作、制作後の検証スクリプトに対応します。 | Roblox Studio MCP |
 | [`building-maps`](./skills/building-maps/SKILL.md) | 複数の区画にまたがるマップ・アリーナ・ロビーを6フェーズで設計・制作します。原点基準の座標管理、フォルダ階層化、ランドマーク配置、`Lighting` や `Atmosphere` と `SpawnLocation` の設定、制作後の検証を行います。 | Roblox Studio MCP |
-| [`roblox-open-cloud`](./skills/roblox-open-cloud/SKILL.md) | Robloxの公式OpenAPI仕様から操作を確認し、認証情報を分離するヘルパー経由でREST APIリクエストを実行します。 | Python 3、Open Cloud APIキー |
+| [`roblox-open-cloud`](./skills/roblox-open-cloud/SKILL.md) | Robloxの公式OpenAPI仕様から操作を確認し、同梱のヘルパーで認証付きREST APIリクエストを送信します。 | Python 3、Open Cloud APIキー |
 
 ## スキルの使い分け
 
@@ -54,8 +54,8 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 `roblox-open-cloud` を使う前に設定します。
 
 - Python 3を用意し、`create.roblox.com` と `apis.roblox.com` へのHTTPS通信を許可します。
-- `ROBLOX_OPEN_CLOUD_API_KEY` をエージェントの環境変数か、作業ディレクトリにあるGitの追跡対象外の `.env` に設定します。
-- APIキーはチャットやコマンド引数に貼り付けません。同梱の `open_cloud_request.py` がキーを直接読み取り、出力からもマスクします。
+- ヘルパーの実行環境に `ROBLOX_OPEN_CLOUD_API_KEY` を設定します。ヘルパーは `.env` を読みません。ローカルとCIでの設定方法は[認証情報の設定](./skills/roblox-open-cloud/references/setup.md)を参照してください。
+- APIキーはチャットやコマンド引数に貼り付けません。
 - リソースを変更するリクエストは、先に検証結果と実行計画だけを表示します。`--apply` を指定しない限り送信されません。
 
 ## リポジトリの構成

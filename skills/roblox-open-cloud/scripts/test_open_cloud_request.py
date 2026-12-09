@@ -157,43 +157,49 @@ class WorkingDirectoryTestCase(unittest.TestCase):
         os.environ.pop(open_cloud_request.API_KEY_ENV, None)
 
 
-class CredentialSourceTests(WorkingDirectoryTestCase):
-    def test_dotenv_in_working_directory_supplies_the_key(self) -> None:
-        Path(".env").write_text(
-            "# comment\nOTHER=1\nexport ROBLOX_OPEN_CLOUD_API_KEY=\"quoted-key\"\n",
-            encoding="utf-8",
-        )
-
-        self.assertEqual(open_cloud_request.credential(), ("quoted-key", ".env"))
-
-    def test_unquoted_value_drops_trailing_comment(self) -> None:
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=plain-key  # note\n", encoding="utf-8")
-
-        self.assertEqual(open_cloud_request.credential(), ("plain-key", ".env"))
-
-    def test_environment_variable_wins_over_dotenv(self) -> None:
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
+class CredentialCheckTests(WorkingDirectoryTestCase):
+    def test_check_reports_presence_without_printing_the_key(self) -> None:
         os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
+        status, result = self.check_credential()
 
-        self.assertEqual(open_cloud_request.credential(), ("env-key", "environment"))
+        self.assertEqual(status, 0)
+        self.assertTrue(result["configured"])
+        self.assertNotIn("env-key", json.dumps(result))
 
-    def test_dotenv_in_a_parent_directory_is_not_read(self) -> None:
-        child = self.directory / "child"
-        child.mkdir()
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=parent-key\n", encoding="utf-8")
-        os.chdir(child)
+    def test_check_ignores_dotenv_with_missing_or_empty_environment(self) -> None:
+        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
+        for value in (None, ""):
+            with self.subTest(value=value):
+                if value is not None:
+                    os.environ[open_cloud_request.API_KEY_ENV] = value
+                status, result = self.check_credential()
+                self.assertEqual(status, 2)
+                self.assertFalse(result["configured"])
+                self.assertEqual(result["environment_variable"], open_cloud_request.API_KEY_ENV)
 
-        self.assertEqual(open_cloud_request.credential(), (None, None))
+    def check_credential(self) -> tuple[int, dict[str, object]]:
+        stdout = io.StringIO()
+        with mock.patch.object(open_cloud_request.sys, "stdout", stdout):
+            status = open_cloud_request.check_command(argparse.Namespace())
+        return status, json.loads(stdout.getvalue())
 
-    def test_byte_order_mark_does_not_hide_the_first_line(self) -> None:
-        Path(".env").write_bytes("\ufeffROBLOX_OPEN_CLOUD_API_KEY=bom-key\n".encode("utf-8"))
+    def test_missing_or_empty_key_blocks_reads_and_applied_mutations(self) -> None:
+        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
+        for method in ("GET", "POST"):
+            for value in (None, ""):
+                stderr = io.StringIO()
+                with self.subTest(method=method, value=value), mock.patch.object(
+                    open_cloud_request, "open_request"
+                ) as open_request, mock.patch.object(open_cloud_request.sys, "stderr", stderr):
+                    if value is None:
+                        os.environ.pop(open_cloud_request.API_KEY_ENV, None)
+                    else:
+                        os.environ[open_cloud_request.API_KEY_ENV] = value
+                    status = open_cloud_request.request_command(request_args(method=method, apply=method == "POST"))
 
-        self.assertEqual(open_cloud_request.credential(), ("bom-key", ".env"))
-
-    def test_empty_value_counts_as_missing(self) -> None:
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=\n", encoding="utf-8")
-
-        self.assertEqual(open_cloud_request.credential(), (None, None))
+                    self.assertEqual(status, 2)
+                    open_request.assert_not_called()
+                    self.assertEqual(json.loads(stderr.getvalue())["error"], "credential_missing")
 
 
 class ApplyGateTests(WorkingDirectoryTestCase):
@@ -217,7 +223,7 @@ class ApplyGateTests(WorkingDirectoryTestCase):
         )
 
     def test_mutation_with_apply_sends_the_key_in_the_header(self) -> None:
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
         output = self.directory / "response.json"
         args = request_args(apply=True, output=str(output))
         with mock.patch.object(
@@ -228,7 +234,7 @@ class ApplyGateTests(WorkingDirectoryTestCase):
         self.assertEqual(status, 0)
         request = open_request.call_args.args[0]
         self.assertEqual(request.get_method(), "POST")
-        self.assertEqual(request.get_header("X-api-key"), "file-key")
+        self.assertEqual(request.get_header("X-api-key"), "env-key")
 
     def test_abbreviated_apply_flag_is_rejected(self) -> None:
         parser = open_cloud_request.build_parser()
@@ -311,7 +317,7 @@ class ApplyGateTests(WorkingDirectoryTestCase):
 
 class IntrospectTests(WorkingDirectoryTestCase):
     def test_key_travels_only_in_the_body_and_is_redacted_from_the_response(self) -> None:
-        Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
+        os.environ[open_cloud_request.API_KEY_ENV] = "file-key"
         output = self.directory / "introspect.json"
         args = argparse.Namespace(output=str(output), timeout=5.0)
         response = FakeResponse(b'{"name":"dev","echo":"file-key","scopes":[]}')

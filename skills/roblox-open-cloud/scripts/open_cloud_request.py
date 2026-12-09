@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Call Roblox Open Cloud without exposing its API key to the invoking agent."""
+"""Call Roblox Open Cloud using a key supplied in the process environment."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import os
 import re
 import secrets
 import ssl
-import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -18,14 +17,12 @@ import urllib.request
 from pathlib import Path
 
 API_KEY_ENV = "ROBLOX_OPEN_CLOUD_API_KEY"
-DOTENV_NAME = ".env"
 CREDENTIALS_URL = "https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab"
 INTROSPECT_URL = "https://apis.roblox.com/api-keys/v1/introspect"
 ALLOWED_HOST = "apis.roblox.com"
 ALLOWED_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
 MAX_ERROR_BODY_BYTES = 1_048_576
 USER_AGENT = "roblox-open-cloud-skill/1"
-DOTENV_LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
 # Documented side-effect-free non-GET operations (only `:read` scopes in the official OpenAPI document).
 # They are sent without --apply like GET; extend only after checking the documented effect.
 READ_ONLY_OPERATIONS = (
@@ -45,68 +42,16 @@ def emit_json(payload: dict[str, object], *, stream=None) -> None:  # noqa: ANN0
     stream.write("\n")
 
 
-def dotenv_value(path: Path, name: str) -> str | None:
-    """Read one variable from a dotenv file; the last assignment wins."""
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeDecodeError):
-        return None
-    found = None
-    for line in text.splitlines():
-        match = DOTENV_LINE.match(line)
-        if match is None or match.group(1) != name:
-            continue
-        value = match.group(2).strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        else:
-            value = re.sub(r"\s+#.*$", "", value).strip()
-        found = value or None
-    return found
+def credential() -> str | None:
+    return os.environ.get(API_KEY_ENV) or None
 
 
-def dotenv_path() -> Path:
-    return Path.cwd() / DOTENV_NAME
-
-
-def credential() -> tuple[str | None, str | None]:
-    """Return the key and where it came from: the environment first, then ./.env."""
-    value = os.environ.get(API_KEY_ENV)
-    if value:
-        return value, "environment"
-    value = dotenv_value(dotenv_path(), API_KEY_ENV)
-    if value:
-        return value, DOTENV_NAME
-    return None, None
-
-
-def open_credentials_page() -> bool:
-    try:
-        completed = subprocess.run(
-            ["open", CREDENTIALS_URL],
-            check=False,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError:
-        return False
-    return completed.returncode == 0
-
-
-def check_command(args: argparse.Namespace) -> int:
-    key, source = credential()
-    configured = key is not None
-    opened = False
-    if not configured and args.open_on_missing:
-        opened = open_credentials_page()
+def check_command(_: argparse.Namespace) -> int:
+    configured = credential() is not None
     emit_json(
         {
             "configured": configured,
-            "source": source,
             "environment_variable": API_KEY_ENV,
-            "dotenv_file": str(dotenv_path()),
-            "credentials_page_opened": opened,
             "credentials_url": CREDENTIALS_URL if not configured else None,
         }
     )
@@ -119,7 +64,6 @@ def report_missing_credential() -> int:
             "error": "credential_missing",
             "configured": False,
             "environment_variable": API_KEY_ENV,
-            "dotenv_file": str(dotenv_path()),
             "credentials_url": CREDENTIALS_URL,
         },
         stream=sys.stderr,
@@ -381,7 +325,7 @@ def request_command(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as error:
         return report_local_error(args.method, args.url, error)
 
-    key, _ = credential()
+    key = credential()
     if not read_only and not args.apply:
         emit_json(dry_run_plan(args, method, url, body, content_type, key is not None))
         return 0
@@ -400,7 +344,7 @@ def request_command(args: argparse.Namespace) -> int:
 
 
 def introspect_command(args: argparse.Namespace) -> int:
-    key, _ = credential()
+    key = credential()
     if key is None:
         return report_missing_credential()
     request = urllib.request.Request(
@@ -424,7 +368,6 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser = subparsers.add_parser(
         "check", help="Report credential presence without reading it out", allow_abbrev=False
     )
-    check_parser.add_argument("--open-on-missing", action="store_true")
     check_parser.set_defaults(handler=check_command)
 
     request_parser = subparsers.add_parser(

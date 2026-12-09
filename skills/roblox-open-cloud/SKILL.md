@@ -1,35 +1,30 @@
 ---
 name: roblox-open-cloud
-description: Securely resolve and call Roblox Open Cloud REST APIs with API-key authentication while keeping the credential hidden from the agent, arguments, logs, and chat. Use this skill whenever a Roblox task asks to call, query, invoke, automate, publish through, plan, or troubleshoot Open Cloud or a Roblox web API under apis.roblox.com. It verifies methods, paths, parameters, schemas, scopes, stability, and responses against Roblox's live official OpenAPI document, with an official-reference fallback for operations missing from that document. Trigger even when the user says only “Roblox API” or names Data Stores, Memory Stores, Messaging, assets, places, universes, Creator Store, or webhooks. Do not use it for in-experience Roblox engine APIs, Studio scripting, Creator Dashboard UI-only work, or OAuth user-consent flows.
-compatibility: Requires Python 3, HTTPS access to create.roblox.com and apis.roblox.com, and ROBLOX_OPEN_CLOUD_API_KEY in the agent process environment or in a `.env` file in the working directory.
+description: Resolve and call Roblox Open Cloud REST APIs with API-key authentication without putting the key in chat or command arguments. Use this skill whenever a Roblox task asks to call, query, invoke, automate, publish through, plan, or troubleshoot Open Cloud or a Roblox web API under apis.roblox.com. It verifies methods, paths, parameters, schemas, scopes, stability, and responses against Roblox's live official OpenAPI document, with an official-reference fallback for operations missing from that document. Trigger even when the user says only “Roblox API” or names Data Stores, Memory Stores, Messaging, assets, places, universes, Creator Store, or webhooks. Do not use it for in-experience Roblox engine APIs, Studio scripting, Creator Dashboard UI-only work, or OAuth user-consent flows.
+compatibility: Requires Python 3, HTTPS access to create.roblox.com and apis.roblox.com, and ROBLOX_OPEN_CLOUD_API_KEY in the request helper's process environment.
 ---
 
 # Roblox Open Cloud
 
-Call Roblox Open Cloud without making the API key visible to the model. The bundled request helper is the only credential boundary: it reads the key inside its own process, adds `x-api-key`, blocks untrusted destinations and redirects, and redacts the credential from response/error output. The separate OpenAPI lookup helper reads only Roblox's public specification and never handles credentials.
+The helpers run directly with Python and do not require an agent runtime. The caller supplies `ROBLOX_OPEN_CLOUD_API_KEY` in the request helper's process environment. The helper does not load `.env` files, retrieve secrets from a store, or configure a launcher.
+
+The request helper authenticates requests to Roblox, blocks other destinations and redirects, and redacts literal key matches in response bodies. This keeps the key out of normal tool inputs and outputs without isolating it from processes that can inspect the environment. The OpenAPI lookup helper never reads credentials.
 
 This skill covers how to call Open Cloud. When the repository or a calling skill defines its own Open Cloud policy (which scopes to grant, where the key lives, what to confirm before a mutation, cost checks), read that policy first; it takes precedence over the generic guidance here.
 
-The script paths below are relative to this skill directory. When invoking a helper from a project, use its absolute script path and keep the working directory at the project or directory containing the intended `.env`. Do not change into the installed skill directory to run the helper.
+Paths below are relative to this skill directory. To run a helper from a project, use its absolute script path and keep the project's working directory.
 
 ## Credential gate
 
 Run this before researching or constructing a request:
 
 ```bash
-python3 scripts/open_cloud_request.py check --open-on-missing
+python3 scripts/open_cloud_request.py check
 ```
 
-The command reports only whether a key is available and where it came from (`source`: `environment` or `.env`); it never returns the value. The helper takes `ROBLOX_OPEN_CLOUD_API_KEY` from its process environment first, then from the `.env` file in the current working directory (not parent directories). Run the helper from the directory that holds that `.env`.
+`check` reports `configured: true` or `false` without printing the key or contacting Roblox. It checks only the helper process's `ROBLOX_OPEN_CLOUD_API_KEY`. An empty or unset value counts as missing.
 
-If it reports `configured: false`:
-
-1. The helper opens <https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab>.
-2. Ask the user to create a least-privilege API key and add `ROBLOX_OPEN_CLOUD_API_KEY=<key>` to the working directory's `.env` themselves (confirm `.env` is git-ignored first), or set the variable in the environment inherited by the agent process.
-3. Tell the user not to paste the key into chat, a command argument, source code, a committed file, or anywhere the agent reads.
-4. Stop. Do not open or read `.env`, inspect other environment variables, accept the key through chat/stdin/a flag, or attempt the API call.
-
-A `.env` edit takes effect on the next helper run. A key exported in a different terminal after this agent started might not reach the current process; prefer `.env`, or ask the user to relaunch the agent from the configured environment.
+If the key is missing, point the user to [credential setup](references/setup.md) and stop before calling the API. Do not ask for the value in chat or inspect configuration files or other environment variables to find it.
 
 ## Request workflow
 
@@ -53,14 +48,14 @@ After the gate succeeds:
    - Never put credentials in a body file or multipart field.
 8. Execute only through the request helper. Do not use raw `curl`, HTTP libraries in ad-hoc code, browser JavaScript, Roblox Studio HTTP tools, or shell interpolation of the key.
 9. Separate credential presence, authentication, and authorization before giving remediation:
-   - Gate `configured: false`: no key reached the helper. Open the creation page, explain how to add `ROBLOX_OPEN_CLOUD_API_KEY` to `.env` or the environment, and stop.
+   - Gate `configured: false`: no key reached the helper. Point the user to [credential setup](references/setup.md) and stop.
    - Gate `configured: true` plus HTTP `401`: a key is present but Roblox rejected authentication. Do not misreport it as missing. Use the current API Key management reference and Creator Dashboard status to give status-specific remediation:
      - `Disabled`: enable **Enable Key**.
      - `Expired`: remove or change the expiration date.
      - `Auto-Expired`: the key was neither used nor updated for 60 days; toggle **Enable Key** off and on, or update a key property.
      - `Revoked` or `Moderated`: regenerate the key.
      - `User Moderated`: resolve the generating account's moderation issue.
-   - Gate `configured: true` plus HTTP `403`: the key is present and the failure is authorization, not environment setup. Report every documented required scope, include the literal API Key management URL `https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab`, and ask the user to edit the existing key's API operations, target experience/resource restrictions, accepted IPs, and status. Do not tell the user to create a key, set the environment variable or `.env`, restart the agent, or paste/re-enter the key. A bare “Creator Dashboard” mention is insufficient. `introspect` (below) shows which scopes and targets the configured key actually has.
+   - Gate `configured: true` plus HTTP `403`: the key is present and the failure is authorization, not environment setup. Report every documented required scope, include the literal API Key management URL `https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab`, and ask the user to edit the existing key's API operations, target experience/resource restrictions, accepted IPs, and status. Do not tell the user to create a key, change credential setup, restart the agent, or paste/re-enter the key. `introspect` shows which scopes and targets the configured key actually has.
    Keep the credential-gate setup instructions out of `401` and `403` responses; mixing those branches makes users troubleshoot the wrong problem.
 10. Follow documented asynchronous operations to their terminal status. A side-effect-free `POST` query can require a result/status poll without becoming a mutation.
 11. For mutations, perform the documented read-back when one exists and report the observed result separately from the initial response.
@@ -108,7 +103,7 @@ The lookup helper downloads only `https://create.roblox.com/docs/cloud/openapi.j
 Check credential presence:
 
 ```bash
-python3 scripts/open_cloud_request.py check --open-on-missing
+python3 scripts/open_cloud_request.py check
 ```
 
 GET request, printing the response body:
@@ -166,16 +161,16 @@ The helper accepts `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`; only `https://ap
 ## Credential safety boundary
 
 - Never read, print, return, summarize, compare, validate, or count characters in the API key.
-- Never open, read, search, print, or `source` the `.env` file; only the helper reads it, inside its own process.
+- Never open, search, print, or source a local secrets file to obtain the API key.
 - Never run `printenv`, `env`, shell expansion such as `$ROBLOX_OPEN_CLOUD_API_KEY`, or any command that can expose the value in arguments, logs, history, process listings, or tool input.
-- Never add another path that accepts an API key by option, stdin, request body, other files, or source code. The helper reads only its environment variable and the working directory's `.env`.
+- The helper reads the key only from `ROBLOX_OPEN_CLOUD_API_KEY` in its process environment. Do not pass it as a command argument, stdin, or user-supplied request data.
 - Inspect the key's permissions only through `open_cloud_request.py introspect`; never build an introspection request yourself.
 - Never send the key to non-Roblox hosts. Do not weaken the helper host, HTTPS, or redirect checks to make an endpoint work.
 - Report only `configured: true/false`, HTTP status, sanitized response body or output path, and actionable permission/resource guidance.
 
 ## Key creation guidance
 
-When setup is required, point the user to the Creator Dashboard page already opened by the helper. Recommend a separate key per automation, the minimum operation scopes, restriction to the specific experience/resources where supported, an IP restriction when the caller has a stable IP, and an expiration/rotation policy appropriate to the automation. Warn that Roblox automatically marks a key `Auto-Expired` when it has been neither used nor updated for 60 days, even without a configured expiration date; long-running automation needs status monitoring and a recovery/rotation procedure. For group automation, recommend a dedicated account with only the required group role. After the user saves the key, run `introspect` to confirm the scopes and target resources match what was intended.
+If the user needs a key, point them to the Creator Dashboard. Recommend a separate key per automation, the minimum operation scopes, restriction to the target experience or resources where supported, and an IP restriction when the caller has a stable IP. Roblox marks a key `Auto-Expired` when it has been neither used nor updated for 60 days. For group automation, use a dedicated account with only the required group role. After `check` succeeds, use `introspect` to confirm the scopes and targets when setting up a new key.
 
 Official references:
 
@@ -189,19 +184,21 @@ Official references:
 
 Keep the response concise:
 
-Match the user's latest language in both prose and field labels. Before replying, translate every result label into the user's language rather than leaving English template labels mixed into a non-English response. Keep exact scope identifiers, URLs, HTTP tokens, OpenAPI fields, and JSON fields untranslated.
+Match the user's latest language in both prose and field labels. Before replying, translate every result label; leaving `Credential`, `Request`, or other template labels in English makes an otherwise Japanese response inconsistent. Keep exact scope identifiers, URLs, HTTP tokens, OpenAPI fields, and JSON fields untranslated.
 
-Use this structure (translating the labels to match the user's language when replying in a language other than English):
+For a Japanese request, use:
 
 ```text
-Credential: configured | missing
-Request: METHOD https://apis.roblox.com/…
-Result: HTTP <status> — <documented meaning>
-Required permissions: <exact documented scopes; always include on 403>
-Contract source: OpenAPI <version and externalDocs> | official reference fallback (OpenAPI operation absent)
-Verification: <read-back result, not applicable, or not performed>
-Next: <on 403, edit the existing configured key at literal https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab and check resource/IP/status; never repeat missing-key environment setup>
+認証情報: configured | missing
+リクエスト: METHOD https://apis.roblox.com/…
+結果: HTTP <status> — <documented meaning>
+必要な権限: <exact documented scopes; always include on 403>
+仕様根拠: OpenAPI <version and externalDocs> | official reference fallback (OpenAPI operation absent)
+検証: <read-back result, not applicable, or not performed>
+次の対応: <on 403, edit the existing configured key at literal https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab and check resource/IP/status; never repeat missing-key environment setup>
 ```
+
+For an English request, use the equivalent labels `Credential`, `Request`, `Result`, `Required permissions`, `Contract source`, `Verification`, and `Next`. For any other language, translate those labels into that language rather than falling back to English.
 
 Before sending a `403` response, scan it for and remove any instruction to create a key, set or re-enter `ROBLOX_OPEN_CLOUD_API_KEY`, or restart/relaunch the agent. Those actions belong only to `configured: false`.
 
