@@ -2,7 +2,7 @@
 
 English · [日本語](./README.ja.md)
 
-A catalog of Agent Skills for Roblox development covering two areas: designing and building 3D objects and maps in Roblox Studio via MCP, and calling Roblox Open Cloud REST APIs with credential isolation.
+A catalog of Agent Skills for Roblox development covering two areas: designing and building 3D objects and maps in Roblox Studio via MCP, and calling Roblox Open Cloud REST APIs through a bundled helper.
 
 ## Install
 
@@ -24,7 +24,7 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 | [`roblox-design-consultant`](./skills/roblox-design-consultant/SKILL.md) | Turns vague or abstract ideas into a structured Design Brief covering style, scale, materials, and components. Does not write Lua or modify Studio. | None |
 | [`building-3d-objects`](./skills/building-3d-objects/SKILL.md) | Builds and verifies props, furniture, vehicles, and room interiors that fit in a single `Model` using a 4-phase workflow, CSG patterns, and a post-build validation script. Also handles sequential variant sets. | Roblox Studio MCP |
 | [`building-maps`](./skills/building-maps/SKILL.md) | Plans and builds multi-zone maps, arenas, and lobbies using a 6-phase workflow with origin-relative coordinates, folder hierarchy, landmarks, `Lighting`/`Atmosphere`, `SpawnLocation` setup, and post-build validation. | Roblox Studio MCP |
-| [`roblox-open-cloud`](./skills/roblox-open-cloud/SKILL.md) | Resolves operations against Roblox's live official OpenAPI document and sends authenticated REST API requests through a credential-isolating helper. | Python 3, Open Cloud API key |
+| [`roblox-open-cloud`](./skills/roblox-open-cloud/SKILL.md) | Resolves operations against Roblox's live official OpenAPI document and sends authenticated REST API requests through a bundled helper. | Python 3, Open Cloud API key |
 
 ## How the Skills Work Together
 
@@ -48,8 +48,8 @@ Required for `building-3d-objects` and `building-maps`.
 Required for `roblox-open-cloud`.
 
 - Install Python 3 and allow HTTPS access to `create.roblox.com` and `apis.roblox.com`.
-- Set `ROBLOX_OPEN_CLOUD_API_KEY` in the agent's environment or in a git-ignored `.env` file in your working directory.
-- Do not paste the API key into chat or command arguments. The bundled `open_cloud_request.py` helper reads the key directly and redacts it from output.
+- Supply `ROBLOX_OPEN_CLOUD_API_KEY` to the helper's process environment. The helper does not load `.env` files. See [credential setup](./skills/roblox-open-cloud/references/setup.md) for local and CI use.
+- Do not paste the API key into chat or command arguments.
 - Mutating requests are validated and printed as a plan first; they are not sent unless `--apply` is supplied.
 
 ## Repository Contents
