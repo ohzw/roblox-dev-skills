@@ -9,6 +9,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from subprocess import run
 from unittest import mock
 
 import open_cloud_request
@@ -120,6 +121,7 @@ def request_args(**overrides: object) -> argparse.Namespace:
         "accept": "application/json",
         "output": None,
         "timeout": 5.0,
+        "project_dotenv": False,
     }
     values.update(overrides)
     return argparse.Namespace(**values)
@@ -181,11 +183,70 @@ class CredentialCheckTests(WorkingDirectoryTestCase):
                 self.assertFalse(result["configured"])
                 self.assertEqual(result["environment_variable"], open_cloud_request.API_KEY_ENV)
 
-    def check_credential(self) -> tuple[int, dict[str, object]]:
+    def check_credential(self, *, project_dotenv: bool = False) -> tuple[int, dict[str, object]]:
         stdout = io.StringIO()
         with mock.patch.object(open_cloud_request.sys, "stdout", stdout):
-            status = open_cloud_request.check_command(argparse.Namespace())
+            argv = ["--project-dotenv", "check"] if project_dotenv else ["check"]
+            status = open_cloud_request.check_command(open_cloud_request.build_parser().parse_args(argv))
         return status, json.loads(stdout.getvalue())
+
+    def test_project_dotenv_uses_main_checkout_from_linked_worktree(self) -> None:
+        def git(*args: str) -> None:
+            run(["git", *args], check=True, capture_output=True)
+
+        git("init", "-q", "-b", "main", "project")
+        git("-C", "project", "-c", "user.name=Test", "-c", "user.email=test@example.test",
+            "commit", "-q", "--allow-empty", "-m", "Initial")
+        linked = self.directory / "linked worktree"
+        git("-C", "project", "worktree", "add", "-q", "-b", "linked", str(linked))
+        main = self.directory / "project"
+        main_dotenv = main / ".env"
+        main_dotenv.write_text(f"{open_cloud_request.API_KEY_ENV}=main-key\n", encoding="utf-8")
+        (linked / ".env").write_text(f"{open_cloud_request.API_KEY_ENV}=linked-key\n", encoding="utf-8")
+
+        for cwd in (main, linked):
+            with self.subTest(cwd=cwd.name):
+                os.chdir(cwd)
+                status, result = self.check_credential(project_dotenv=True)
+                self.assertEqual(status, 0)
+                self.assertTrue(result["configured"])
+                self.assertNotIn("main-key", json.dumps(result))
+
+        args = request_args(method="GET", project_dotenv=True, output=str(self.directory / "response.json"))
+        for env_key, expected in (("", "main-key"), ("env-key", "env-key")):
+            with self.subTest(from_environment=bool(env_key)), mock.patch.object(
+                open_cloud_request, "open_request", return_value=FakeResponse(b"{}")
+            ) as request, mock.patch.object(open_cloud_request.sys, "stderr", io.StringIO()):
+                os.environ[open_cloud_request.API_KEY_ENV] = env_key
+                self.assertEqual(open_cloud_request.request_command(args), 0)
+                self.assertEqual(request.call_args.args[0].get_header("X-api-key"), expected)
+
+        os.environ.pop(open_cloud_request.API_KEY_ENV, None)
+        main_dotenv.unlink()
+        self.assertEqual(self.check_credential(project_dotenv=True)[0], 2)
+
+    def test_project_dotenv_does_not_read_an_arbitrary_parent_or_other_repository(self) -> None:
+        outside = self.directory / "outside"
+        outside.mkdir()
+        (self.directory / ".env").write_text(f"{open_cloud_request.API_KEY_ENV}=parent-key\n", encoding="utf-8")
+        run(["git", "init", "-q", "repo"], check=True, capture_output=True)
+        repo = self.directory / "repo"
+        (repo / ".env").write_text(f"{open_cloud_request.API_KEY_ENV}=other-key\n", encoding="utf-8")
+        os.chdir(outside)
+        os.environ["GIT_DIR"] = str(repo / ".git")
+        os.environ["GIT_WORK_TREE"] = str(repo)
+        self.assertEqual(self.check_credential(project_dotenv=True)[0], 2)
+
+        os.environ.pop("GIT_DIR")
+        os.environ.pop("GIT_WORK_TREE")
+
+        run(["git", "init", "-q", str(outside)], check=True, capture_output=True)
+        self.assertEqual(self.check_credential(project_dotenv=True)[0], 2)
+
+        run(["git", "init", "-q", "--bare", "bare.git"], cwd=self.directory, check=True, capture_output=True)
+        os.chdir(self.directory / "bare.git")
+        Path(".env").write_text(f"{open_cloud_request.API_KEY_ENV}=bare-key\n", encoding="utf-8")
+        self.assertEqual(self.check_credential(project_dotenv=True)[0], 2)
 
     def test_missing_or_empty_key_blocks_reads_and_applied_mutations(self) -> None:
         Path(".env").write_text("ROBLOX_OPEN_CLOUD_API_KEY=file-key\n", encoding="utf-8")
@@ -323,7 +384,7 @@ class IntrospectTests(WorkingDirectoryTestCase):
     def test_key_travels_only_in_the_body_and_is_redacted_from_the_response(self) -> None:
         os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
         output = self.directory / "introspect.json"
-        args = argparse.Namespace(output=str(output), timeout=5.0)
+        args = argparse.Namespace(output=str(output), timeout=5.0, project_dotenv=False)
         response = FakeResponse(b'{"name":"dev","echo":"env-key","scopes":[]}')
         with mock.patch.object(open_cloud_request, "open_request", return_value=response) as open_request, mock.patch.object(
             open_cloud_request.sys, "stderr", io.StringIO()
@@ -338,7 +399,7 @@ class IntrospectTests(WorkingDirectoryTestCase):
         self.assertNotIn(b"env-key", output.read_bytes())
 
     def test_missing_key_stops_before_sending(self) -> None:
-        args = argparse.Namespace(output=None, timeout=5.0)
+        args = argparse.Namespace(output=None, timeout=5.0, project_dotenv=False)
         with mock.patch.object(open_cloud_request, "open_request") as open_request, mock.patch.object(
             open_cloud_request.sys, "stderr", io.StringIO()
         ):

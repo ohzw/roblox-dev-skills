@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Call Roblox Open Cloud using a key supplied in the process environment."""
+"""Call Roblox Open Cloud without passing the API key on the command line."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 import ssl
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -23,6 +24,7 @@ ALLOWED_HOST = "apis.roblox.com"
 ALLOWED_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
 MAX_ERROR_BODY_BYTES = 1_048_576
 USER_AGENT = "roblox-open-cloud-skill/1"
+DOTENV_LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
 # Documented side-effect-free non-GET operations (only `:read` scopes in the official OpenAPI document).
 # They are sent without --apply like GET; extend only after checking the documented effect.
 READ_ONLY_OPERATIONS = (
@@ -42,12 +44,42 @@ def emit_json(payload: dict[str, object], *, stream=None) -> None:  # noqa: ANN0
     stream.write("\n")
 
 
-def credential() -> str | None:
-    return os.environ.get(API_KEY_ENV) or None
+def project_dotenv_key() -> str | None:
+    try:
+        env = {name: value for name, value in os.environ.items() if name not in {"GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"}}
+        git = subprocess.run(
+            ["git", "worktree", "list", "--porcelain", "-z"],
+            check=True, capture_output=True, text=True, encoding="utf-8", env=env,
+        )
+        main = git.stdout.partition("\0\0")[0].split("\0")
+        if not main[0].startswith("worktree ") or "bare" in main[1:]:
+            return None
+        text = (Path(main[0][len("worktree "):]) / ".env").read_text(encoding="utf-8-sig")
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+
+    value = None
+    for line in text.splitlines():
+        match = DOTENV_LINE.match(line)
+        if match is None or match[1] != API_KEY_ENV:
+            continue
+        value = match[2].strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        else:
+            value = re.sub(r"\s+#.*$", "", value).strip()
+    return value or None
 
 
-def check_command(_: argparse.Namespace) -> int:
-    configured = credential() is not None
+def credential(project_dotenv: bool) -> str | None:
+    value = os.environ.get(API_KEY_ENV)
+    if value:
+        return value
+    return project_dotenv_key() if project_dotenv else None
+
+
+def check_command(args: argparse.Namespace) -> int:
+    configured = credential(args.project_dotenv) is not None
     emit_json(
         {
             "configured": configured,
@@ -325,7 +357,7 @@ def request_command(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as error:
         return report_local_error(args.method, args.url, error)
 
-    key = credential()
+    key = credential(args.project_dotenv)
     if not read_only and not args.apply:
         emit_json(dry_run_plan(args, method, url, body, content_type, key is not None))
         return 0
@@ -344,7 +376,7 @@ def request_command(args: argparse.Namespace) -> int:
 
 
 def introspect_command(args: argparse.Namespace) -> int:
-    key = credential()
+    key = credential(args.project_dotenv)
     if key is None:
         return report_missing_credential()
     request = urllib.request.Request(
@@ -363,6 +395,10 @@ def introspect_command(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     # Abbreviations are off so `--apply` must appear literally; callers gate approvals on that exact flag.
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--project-dotenv", action="store_true",
+        help="If the environment has no key, read only the main Git checkout's .env",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     check_parser = subparsers.add_parser(
