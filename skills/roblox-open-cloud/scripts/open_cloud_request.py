@@ -262,16 +262,22 @@ def send(
 
 
 def report_local_error(method: str, url: str, error: Exception) -> int:
-    emit_json(
-        {
-            "ok": False,
-            "method": method.upper(),
-            "url": url,
-            "error": type(error).__name__,
-            "message": str(error),
-        },
-        stream=sys.stderr,
-    )
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    result: dict[str, object] = {
+        "ok": False,
+        "method": method.upper(),
+        "url": url,
+        "error": type(error).__name__,
+        "message": str(error),
+    }
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        result["problem"] = "tls_certificate_verification"
+        result["tls_guidance"] = (
+            "Check the system clock and the certificate chain. If the CA is missing, "
+            "configure a trusted CA bundle for this Python runtime with SSL_CERT_FILE. "
+            "Do not disable certificate verification."
+        )
+    emit_json(result, stream=sys.stderr)
     return 1
 
 

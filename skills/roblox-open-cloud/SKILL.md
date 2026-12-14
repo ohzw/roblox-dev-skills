@@ -49,6 +49,7 @@ After the gate succeeds:
 8. Execute only through the request helper. Do not use raw `curl`, HTTP libraries in ad-hoc code, browser JavaScript, Roblox Studio HTTP tools, or shell interpolation of the key.
 9. Separate credential presence, authentication, and authorization before giving remediation:
    - Gate `configured: false`: no key reached the helper. Point the user to [credential setup](references/setup.md) and stop.
+   - If TLS certificate verification fails before an HTTP response, follow the helper's trust-store guidance for that Python runtime. Do not treat it as a key or permission failure, and do not disable certificate verification.
    - Gate `configured: true` plus HTTP `401`: a key is present but Roblox rejected authentication. Do not misreport it as missing. Use the current API Key management reference and Creator Dashboard status to give status-specific remediation:
      - `Disabled`: enable **Enable Key**.
      - `Expired`: remove or change the expiration date.
