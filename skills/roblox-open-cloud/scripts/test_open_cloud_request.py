@@ -6,8 +6,10 @@ import argparse
 import io
 import json
 import os
+import ssl
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -317,6 +319,35 @@ class ApplyGateTests(WorkingDirectoryTestCase):
                 self.assertEqual(status, 1)
                 open_request.assert_not_called()
                 self.assertIn("without --apply", json.loads(stderr.getvalue())["message"])
+
+
+class RequestFailureTests(WorkingDirectoryTestCase):
+    def test_get_distinguishes_certificate_failure_from_network_and_http_failures(self) -> None:
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
+        args = request_args(method="GET", required_scope=["developer-product:read"])
+        certificate_failure = ssl.SSLCertVerificationError(1, "test certificate validation failure")
+        cases = (
+            (urllib.error.URLError(certificate_failure), "tls_certificate_verification", None),
+            (certificate_failure, "tls_certificate_verification", None),
+            (urllib.error.URLError(ConnectionResetError()), None, None),
+            (urllib.error.HTTPError(args.url, 403, "Forbidden", {}, io.BytesIO()), "authorization", 403),
+        )
+
+        for error, problem, status in cases:
+            stderr = io.StringIO()
+            with self.subTest(error=type(error).__name__, problem=problem), mock.patch.object(
+                open_cloud_request, "open_request", side_effect=error
+            ) as request, mock.patch.object(open_cloud_request.sys, "stderr", stderr):
+                self.assertEqual(open_cloud_request.request_command(args), 1)
+
+            request.assert_called_once()
+            result = json.loads(stderr.getvalue())
+            self.assertEqual(result.get("problem"), problem)
+            self.assertEqual(result.get("status"), status)
+            if problem == "tls_certificate_verification":
+                self.assertIn("SSL_CERT_FILE", result["tls_guidance"])
+            else:
+                self.assertNotIn("tls_guidance", result)
 
 
 class IntrospectTests(WorkingDirectoryTestCase):
