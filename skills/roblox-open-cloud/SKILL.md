@@ -1,12 +1,12 @@
 ---
 name: roblox-open-cloud
 description: Resolve and call Roblox Open Cloud REST APIs with API-key authentication without putting the key in chat or command arguments. Use this skill whenever a Roblox task asks to call, query, invoke, automate, publish through, plan, or troubleshoot Open Cloud or a Roblox web API under apis.roblox.com. It verifies methods, paths, parameters, schemas, scopes, stability, and responses against Roblox's live official OpenAPI document, with an official-reference fallback for operations missing from that document. Trigger even when the user says only “Roblox API” or names Data Stores, Memory Stores, Messaging, assets, places, universes, Creator Store, or webhooks. Do not use it for in-experience Roblox engine APIs, Studio scripting, Creator Dashboard UI-only work, or OAuth user-consent flows.
-compatibility: Requires Python 3, HTTPS access to create.roblox.com and apis.roblox.com, and ROBLOX_OPEN_CLOUD_API_KEY in the request helper's process environment.
+compatibility: Requires Python 3, HTTPS access to create.roblox.com and apis.roblox.com, and ROBLOX_OPEN_CLOUD_API_KEY (see credential setup).
 ---
 
 # Roblox Open Cloud
 
-The helpers run directly with Python and do not require an agent runtime. The caller supplies `ROBLOX_OPEN_CLOUD_API_KEY` in the request helper's process environment. The helper does not load `.env` files, retrieve secrets from a store, or configure a launcher.
+The helpers run directly with Python and do not require an agent runtime. See [credential setup](references/setup.md) for supplying the key in the helper's environment or opting into a Git project's `.env`.
 
 The request helper authenticates requests to Roblox, blocks other destinations and redirects, and redacts literal key matches in response bodies. This keeps the key out of normal tool inputs and outputs without isolating it from processes that can inspect the environment. The OpenAPI lookup helper never reads credentials.
 
@@ -164,7 +164,7 @@ The helper accepts `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`; only `https://ap
 - Never read, print, return, summarize, compare, validate, or count characters in the API key.
 - Never open, search, print, or source a local secrets file to obtain the API key.
 - Never run `printenv`, `env`, shell expansion such as `$ROBLOX_OPEN_CLOUD_API_KEY`, or any command that can expose the value in arguments, logs, history, process listings, or tool input.
-- The helper reads the key only from `ROBLOX_OPEN_CLOUD_API_KEY` in its process environment. Do not pass it as a command argument, stdin, or user-supplied request data.
+- Supply the key only through [credential setup](references/setup.md). Do not pass it as a command argument, stdin, or user-supplied request data.
 - Inspect the key's permissions only through `open_cloud_request.py introspect`; never build an introspection request yourself.
 - Never send the key to non-Roblox hosts. Do not weaken the helper host, HTTPS, or redirect checks to make an endpoint work.
 - Report only `configured: true/false`, HTTP status, sanitized response body or output path, and actionable permission/resource guidance.
