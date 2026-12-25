@@ -97,8 +97,15 @@ def direct_referenced_components(document: dict[str, Any], operation: dict[str, 
     }
 
 
-def operation_summary(path: str, method: str, operation: dict[str, Any]) -> dict[str, Any]:
+def operation_url(document: dict[str, Any], path: str, operation: dict[str, Any]) -> str:
+    # Operations outside apis.roblox.com override `servers`; paths shared by several hosts carry a `#host` suffix.
+    server = (operation.get("servers") or document["servers"])[0]["url"]
+    return server.rstrip("/") + path.partition("#")[0]
+
+
+def operation_summary(document: dict[str, Any], path: str, method: str, operation: dict[str, Any]) -> dict[str, Any]:
     return {
+        "url": operation_url(document, path, operation),
         "path": path,
         "method": method.upper(),
         "summary": operation.get("summary"),
@@ -172,12 +179,11 @@ def search(
         "found": bool(candidates),
         "source": OPENAPI_URL,
         "openapi": document.get("openapi"),
-        "server": document.get("servers", [{}])[0].get("url"),
         "query": query,
         "method_filter": method_filter.upper() if method_filter else None,
         "required_terms": required_terms,
         "candidates": [
-            {"score": score, **operation_summary(path, method, operation)}
+            {"score": score, **operation_summary(document, path, method, operation)}
             for score, path, method, operation in candidates[:limit]
         ],
         "fallback_required": not candidates,
@@ -202,8 +208,7 @@ def get_operation(document: dict[str, Any], path: str, method: str) -> dict[str,
         "source": OPENAPI_URL,
         "openapi": document.get("openapi"),
         "extensions_version": document.get("info", {}).get("x-roblox-extensions-version"),
-        "server": document.get("servers", [{}])[0].get("url"),
-        **operation_summary(path, method, operation),
+        **operation_summary(document, path, method, operation),
         "description": operation.get("description"),
         "parameters": operation.get("parameters", []),
         "request_body": operation.get("requestBody"),

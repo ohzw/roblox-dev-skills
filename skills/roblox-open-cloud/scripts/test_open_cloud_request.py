@@ -333,7 +333,9 @@ class ApplyGateTests(WorkingDirectoryTestCase):
         body.write_text("{}", encoding="utf-8")
         cases = (
             ("https://apis.roblox.com/analytics-query-api/v1/universes/123/metrics", "universe.analytics:read"),
+            ("https://apis.roblox.com/analytics-benchmark/v1/universes/123/benchmarks", "universe.analytics:read"),
             ("https://apis.roblox.com/toolbox-service/v2/assets:search", "creator-store-product:read"),
+            ("https://catalog.roblox.com/v1/catalog/items/details", "marketplace.item:read"),
         )
         for url, scope in cases:
             with self.subTest(url=url), mock.patch.object(
@@ -352,17 +354,24 @@ class ApplyGateTests(WorkingDirectoryTestCase):
                 self.assertEqual(status, 0)
                 open_request.assert_called_once()
 
-    def test_post_beside_a_read_only_path_still_needs_apply(self) -> None:
-        stdout = io.StringIO()
-        args = request_args(url="https://apis.roblox.com/analytics-query-api/v1/universes/123/metrics/extra")
-        with mock.patch.object(open_cloud_request, "open_request") as open_request, mock.patch.object(
-            open_cloud_request.sys, "stdout", stdout
-        ):
-            status = open_cloud_request.request_command(args)
+    def test_post_beside_a_read_only_operation_still_needs_apply(self) -> None:
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
+        cases = (
+            "https://apis.roblox.com/analytics-query-api/v1/universes/123/metrics/extra",
+            "https://apis.roblox.com/analytics-query-api/v1/universes/123%2Fx/metrics",
+            "https://apis.roblox.com/v1/catalog/items/details",
+            "https://catalog.roblox.com/toolbox-service/v2/assets:search",
+        )
+        for url in cases:
+            stdout = io.StringIO()
+            with self.subTest(url=url), mock.patch.object(
+                open_cloud_request, "open_request"
+            ) as open_request, mock.patch.object(open_cloud_request.sys, "stdout", stdout):
+                status = open_cloud_request.request_command(request_args(url=url))
 
-        self.assertEqual(status, 0)
-        open_request.assert_not_called()
-        self.assertFalse(json.loads(stdout.getvalue())["applied"])
+                self.assertEqual(status, 0)
+                open_request.assert_not_called()
+                self.assertFalse(json.loads(stdout.getvalue())["applied"])
 
     def test_apply_on_a_read_is_rejected_without_sending(self) -> None:
         os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
@@ -380,6 +389,39 @@ class ApplyGateTests(WorkingDirectoryTestCase):
                 self.assertEqual(status, 1)
                 open_request.assert_not_called()
                 self.assertIn("without --apply", json.loads(stderr.getvalue())["message"])
+
+
+class HostTests(WorkingDirectoryTestCase):
+    def test_key_is_sent_to_a_documented_host_outside_apis(self) -> None:
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
+        url = "https://badges.roblox.com/v1/universes/1/free-badges-quota"
+        args = request_args(method="GET", url=url, output=str(self.directory / "response.json"))
+        with mock.patch.object(
+            open_cloud_request, "open_request", return_value=FakeResponse(b"5")
+        ) as open_request, mock.patch.object(open_cloud_request.sys, "stderr", io.StringIO()):
+            self.assertEqual(open_cloud_request.request_command(args), 0)
+
+        request = open_request.call_args.args[0]
+        self.assertEqual(request.full_url, url)
+        self.assertEqual(request.get_header("X-api-key"), "env-key")
+
+    def test_other_hosts_never_receive_the_key(self) -> None:
+        os.environ[open_cloud_request.API_KEY_ENV] = "env-key"
+        cases = (
+            "https://auth.roblox.com/v1/x",
+            "https://roblox.com/v1/x",
+            "https://badges.roblox.com.example.com/v1/x",
+            "https://evilbadges.roblox.com/v1/x",
+            "https://badges.roblox.com@example.com/v1/x",
+            "https://badges.roblox.com:8443/v1/x",
+            "http://badges.roblox.com/v1/x",
+        )
+        for url in cases:
+            with self.subTest(url=url), mock.patch.object(
+                open_cloud_request, "open_request"
+            ) as open_request, mock.patch.object(open_cloud_request.sys, "stderr", io.StringIO()):
+                self.assertEqual(open_cloud_request.request_command(request_args(method="GET", url=url)), 1)
+                open_request.assert_not_called()
 
 
 class RequestFailureTests(WorkingDirectoryTestCase):

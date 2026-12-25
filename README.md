@@ -30,7 +30,7 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 
 - Starting from a rough idea: Use `roblox-design-consultant` first to settle style, scale, and components in a short dialogue, then pass its Design Brief to `building-3d-objects` to build and verify the object in Studio.
 - Building directly in Studio: Use `building-3d-objects` when the output fits in a single `Model`, and `building-maps` when the layout spans multiple zones. Both skills account for stateless `mcp__roblox__run_code` execution by re-acquiring instance references and validating the built result.
-- Automating or querying Open Cloud: Use `roblox-open-cloud` for Data Stores, Memory Stores, Messaging, universes, places, assets, Creator Store, and other `apis.roblox.com` endpoints. It verifies paths, schemas, and scopes before calling the API.
+- Automating or querying Open Cloud: Use `roblox-open-cloud` for Data Stores, Memory Stores, Messaging, universes, places, assets, Creator Store, and other Roblox web APIs that accept an API key. It verifies hosts, paths, schemas, and scopes before calling the API.
 
 ## Prerequisites and Setup
 
@@ -47,7 +47,7 @@ Required for `building-3d-objects` and `building-maps`.
 
 Required for `roblox-open-cloud`.
 
-- Install Python 3 and allow HTTPS access to `create.roblox.com` and `apis.roblox.com`.
+- Install Python 3 and allow HTTPS access to `create.roblox.com`, `apis.roblox.com`, and any other `roblox.com` API host you call, such as `badges.roblox.com`.
 - Supply `ROBLOX_OPEN_CLOUD_API_KEY` to the helper's process environment. The helper does not load `.env` files. See [credential setup](./skills/roblox-open-cloud/references/setup.md) for local and CI use.
 - Do not paste the API key into chat or command arguments.
 - Mutating requests are validated and printed as a plan first; they are not sent unless `--apply` is supplied.
