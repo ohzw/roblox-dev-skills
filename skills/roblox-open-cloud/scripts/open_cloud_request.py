@@ -20,16 +20,72 @@ from pathlib import Path
 API_KEY_ENV = "ROBLOX_OPEN_CLOUD_API_KEY"
 CREDENTIALS_URL = "https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab"
 INTROSPECT_URL = "https://apis.roblox.com/api-keys/v1/introspect"
-ALLOWED_HOST = "apis.roblox.com"
+# Hosts with at least one operation that accepts `roblox-api-key` in the official OpenAPI document.
+# The key is sent only to these hosts; add one only after confirming that in the document, never a wildcard.
+ALLOWED_HOSTS = frozenset(
+    {
+        "apis.roblox.com",
+        "badges.roblox.com",
+        "catalog.roblox.com",
+        "friends.roblox.com",
+        "gameinternationalization.roblox.com",
+        "groups.roblox.com",
+        "inventory.roblox.com",
+        "itemconfiguration.roblox.com",
+        "locale.roblox.com",
+        "localizationtables.roblox.com",
+        "thumbnails.roblox.com",
+        "translationroles.roblox.com",
+        "twostepverification.roblox.com",
+    }
+)
 ALLOWED_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
 MAX_ERROR_BODY_BYTES = 1_048_576
 USER_AGENT = "roblox-open-cloud-skill/1"
 DOTENV_LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
-# Documented side-effect-free non-GET operations (only `:read` scopes in the official OpenAPI document).
-# They are sent without --apply like GET; extend only after checking the documented effect.
+# POST operations that only read: every scope in the official OpenAPI document is `:read` and the documented
+# effect is a lookup. They are sent without --apply like GET; extend only after checking both.
 READ_ONLY_OPERATIONS = (
-    ("POST", re.compile(r"/analytics-query-api/v1/universes/\d+/metrics")),
-    ("POST", re.compile(r"/toolbox-service/v2/assets:search")),
+    "apis.roblox.com/ads-management/v1/audience-estimates",
+    "apis.roblox.com/ads-management/v1/billing-accounts/{id}/ad-credit-conversions:preview",
+    "apis.roblox.com/ads-management/v1/campaign-recommendations",
+    "apis.roblox.com/ads-management/v1/campaigns:batchGetStatus",
+    "apis.roblox.com/ads-management/v1/performance-estimates",
+    "apis.roblox.com/analytics-benchmark/v1/universes/{universeId}/benchmarks",
+    "apis.roblox.com/analytics-query-api/v1/universes/{universeId}/dimension-values",
+    "apis.roblox.com/analytics-query-api/v1/universes/{universeId}/metrics",
+    "apis.roblox.com/cloud-authentication/v1/canUseApiKeys",
+    "apis.roblox.com/cloud/v2/universes/{universe}/memory-store/hash-maps/{hash-map}/items:batchGet",
+    "apis.roblox.com/creator-asset-tooling-api/v1/dependencies",
+    "apis.roblox.com/creator-asset-tooling-api/v1/status",
+    "apis.roblox.com/creator-settings/v1/notifications/settings",
+    "apis.roblox.com/developer-products/v2/universes/{universeId}/developer-products/creator:batchGet",
+    "apis.roblox.com/experience-guidelines-api/experience-guidelines/get-age-recommendation",
+    "apis.roblox.com/experience-guidelines-service/v2beta1/detailed-guidelines",
+    "apis.roblox.com/experience-subscriptions/v1/experiences/{experienceId}/experience-subscriptions/analytics",
+    "apis.roblox.com/game-passes/v1/universes/{universeId}/game-passes/creator:batchGet",
+    "apis.roblox.com/game-update-notifications/v1/filter",
+    "apis.roblox.com/look-api/v1/looks/preview",
+    "apis.roblox.com/look-api/v1/looks/purchase-details",
+    "apis.roblox.com/material-generation/v2/get-uploaded-material",
+    "apis.roblox.com/ownership-transfer/v1/transfers/invalidTargets",
+    "apis.roblox.com/packages-api/v1/canPublish",
+    "apis.roblox.com/packages-api/v1/packages/assets/versions/metadata/get",
+    "apis.roblox.com/packages-api/v1/packages/assets/versions/notes/get",
+    "apis.roblox.com/place-annotations-service/v1/get-channel-preference",
+    "apis.roblox.com/place-annotations-service/v1/get-place-preference",
+    "apis.roblox.com/price-experimentation-api/v2/universes/{universeId}/product-transaction-volumes:batchGet",
+    "apis.roblox.com/toolbox-service/v2/assets:search",
+    "apis.roblox.com/universe-analytics-insights/v2/universes/{universeId}/insights/metrics-summary",
+    "apis.roblox.com/universe-session-metadata-service/v1/universes/{universeId}/play-sessions/query",
+    "catalog.roblox.com/v1/catalog/items/details",
+    "catalog.roblox.com/v1/topic/get-topics",
+    "friends.roblox.com/v1/user/following-exists",
+    "itemconfiguration.roblox.com/v1/creations/get-asset-details",
+    "localizationtables.roblox.com/v1/localization-table/tables/{tableId}/entries/translation-feedback",
+)
+READ_ONLY_PATTERN = re.compile(
+    "|".join(re.sub(r"\\\{.+?\\\}", "[A-Za-z0-9_-]+", re.escape(operation)) for operation in READ_ONLY_OPERATIONS)
 )
 
 
@@ -107,8 +163,10 @@ def validate_url(value: str) -> str:
     parsed = urllib.parse.urlsplit(value)
     if parsed.scheme != "https":
         raise ValueError("Only HTTPS URLs are allowed")
-    if parsed.hostname != ALLOWED_HOST:
-        raise ValueError(f"Only {ALLOWED_HOST} is allowed")
+    if parsed.hostname not in ALLOWED_HOSTS:
+        raise ValueError(
+            f"{parsed.hostname} is not a documented API-key host; allowed: {', '.join(sorted(ALLOWED_HOSTS))}"
+        )
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("Credentials in URLs are not allowed")
     if parsed.port not in (None, 443):
@@ -343,8 +401,8 @@ def dry_run_plan(
 def is_read_only(method: str, url: str) -> bool:
     if method == "GET":
         return True
-    path = urllib.parse.urlsplit(url).path
-    return any(method == known and pattern.fullmatch(path) for known, pattern in READ_ONLY_OPERATIONS)
+    parsed = urllib.parse.urlsplit(url)
+    return method == "POST" and READ_ONLY_PATTERN.fullmatch(f"{parsed.hostname}{parsed.path}") is not None
 
 
 def request_command(args: argparse.Namespace) -> int:

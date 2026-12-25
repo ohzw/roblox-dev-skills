@@ -1,7 +1,7 @@
 ---
 name: roblox-open-cloud
-description: Resolve and call Roblox Open Cloud REST APIs with API-key authentication without putting the key in chat or command arguments. Use this skill whenever a Roblox task asks to call, query, invoke, automate, publish through, plan, or troubleshoot Open Cloud or a Roblox web API under apis.roblox.com. It verifies methods, paths, parameters, schemas, scopes, stability, and responses against Roblox's live official OpenAPI document, with an official-reference fallback for operations missing from that document. Trigger even when the user says only “Roblox API” or names Data Stores, Memory Stores, Messaging, assets, places, universes, Creator Store, or webhooks. Do not use it for in-experience Roblox engine APIs, Studio scripting, Creator Dashboard UI-only work, or OAuth user-consent flows.
-compatibility: Requires Python 3, HTTPS access to create.roblox.com and apis.roblox.com, and ROBLOX_OPEN_CLOUD_API_KEY (see credential setup).
+description: Resolve and call Roblox Open Cloud REST APIs with API-key authentication without putting the key in chat or command arguments. Use this skill whenever a Roblox task asks to call, query, invoke, automate, publish through, plan, or troubleshoot Open Cloud or a Roblox web API under apis.roblox.com or another documented roblox.com API host. It verifies methods, paths, parameters, schemas, scopes, stability, and responses against Roblox's live official OpenAPI document, with an official-reference fallback for operations missing from that document. Trigger even when the user says only “Roblox API” or names Data Stores, Memory Stores, Messaging, assets, places, universes, Creator Store, or webhooks. Do not use it for in-experience Roblox engine APIs, Studio scripting, Creator Dashboard UI-only work, or OAuth user-consent flows.
+compatibility: Requires Python 3, HTTPS access to create.roblox.com, apis.roblox.com, and the other documented roblox.com API hosts you call, and ROBLOX_OPEN_CLOUD_API_KEY (see credential setup).
 ---
 
 # Roblox Open Cloud
@@ -36,7 +36,7 @@ After the gate succeeds:
    - Search for multiple candidates with `scripts/openapi_lookup.py search`. Compare path, method, summary, operation ID, scopes, and mutation effect. Select a candidate only when all user-requested qualifiers are represented.
    - Prefer the current operation for the requested resource, using `x-roblox-deprecated`, `x-roblox-alternatives`, stability, and the linked reference to distinguish it from obsolete web endpoints. Prefer `/cloud/v2/` when it is the current form of that same resource, but do not classify an OpenAPI-documented service path as legacy merely because it contains `/v1/`; active services also use paths such as `/datastores/v1/` and other service-specific versioned prefixes.
    - Resolve the selected exact path and method with `scripts/openapi_lookup.py operation`. If the user asks for saved Creator Store assets, resolve the `saves` collection; do not substitute general asset search merely because it returns assets.
-   - When `found: true`, use the returned method, server, path, parameters, request body, responses, `security`, and referenced schemas as the machine-readable contract. Read `external_docs` as well when present; it carries semantics and constraints that a schema cannot express.
+   - When `found: true`, use the returned method, `url`, parameters, request body, responses, `security`, and referenced schemas as the machine-readable contract. Take the host from `url`: not every operation is served from `apis.roblox.com`. If `security` does not list `roblox-api-key`, the operation does not accept an API key; look for an alternative instead of calling it. Read `external_docs` as well when present; it carries semantics and constraints that a schema cannot express.
 2. Treat `found: false` or `fallback_required: true` as an OpenAPI coverage gap, not evidence that the API does not exist. Read the current official Roblox feature or domain reference and its linked operation section. Record that the contract came from the official-reference fallback. Never invent a path, field, or scope to fill the gap.
 3. Cross-check Roblox extensions when present: every entry in `x-roblox-scopes`, its `targetResourceSpecifier` or condition, `x-roblox-stability`, `x-roblox-deprecated`, `x-roblox-alternatives`, `x-roblox-rate-limits`, and `x-roblox-engine-usability`. The OpenAPI page says the document is still under development and most extensions are experimental, so use the current download rather than a cached copy and verify consequential semantics in the linked reference.
 4. If the OpenAPI operation and its current official reference disagree on method, path, body, scope, or mutation effect, do not guess. State the conflict and stop before calling the API, especially for mutations.
@@ -112,7 +112,7 @@ GET request, printing the response body:
 ```bash
 python3 scripts/open_cloud_request.py request \
   --method GET \
-  --url 'https://apis.roblox.com/EXACT_DOCUMENTED_PATH' \
+  --url 'EXACT_DOCUMENTED_URL' \
   --required-scope 'EXACT_DOCUMENTED_SCOPE'
 ```
 
@@ -121,7 +121,7 @@ JSON mutation using a body file. Without `--apply` the helper prints the plan (m
 ```bash
 python3 scripts/open_cloud_request.py request \
   --method POST \
-  --url 'https://apis.roblox.com/EXACT_DOCUMENTED_PATH' \
+  --url 'EXACT_DOCUMENTED_URL' \
   --required-scope 'EXACT_DOCUMENTED_WRITE_SCOPE' \
   --content-type 'application/json' \
   --data-file /tmp/roblox-open-cloud-request.json \
@@ -133,7 +133,7 @@ Multipart form fields and files (the plan lists text field values and file paths
 ```bash
 python3 scripts/open_cloud_request.py request \
   --method PATCH \
-  --url 'https://apis.roblox.com/EXACT_DOCUMENTED_PATH' \
+  --url 'EXACT_DOCUMENTED_URL' \
   --required-scope 'EXACT_DOCUMENTED_WRITE_SCOPE' \
   --multipart-field 'name=New name' \
   --multipart-field 'description=New description' \
@@ -146,7 +146,7 @@ Save a response without printing its body:
 ```bash
 python3 scripts/open_cloud_request.py request \
   --method GET \
-  --url 'https://apis.roblox.com/EXACT_DOCUMENTED_PATH' \
+  --url 'EXACT_DOCUMENTED_URL' \
   --required-scope 'EXACT_DOCUMENTED_SCOPE' \
   --output /tmp/roblox-open-cloud-response.json
 ```
@@ -157,7 +157,7 @@ Show the configured key's name, scopes, operations, target resources, and status
 python3 scripts/open_cloud_request.py introspect
 ```
 
-The helper accepts `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`; only `https://apis.roblox.com` is allowed. Every mutation requires `--apply` to send; reads (`GET` and the helper's `READ_ONLY_OPERATIONS`) are sent without it and fail if it is passed. Repeat `--required-scope` when an operation requires multiple scopes. Use `--data-file` for one raw body, or use repeated `--multipart-field FIELD=VALUE` and `--multipart-file FIELD=PATH` options for documented multipart fields and binary parts; these modes are mutually exclusive, and the helper generates the multipart boundary. The helper reports required scopes and the credential dashboard on `403`. It does not follow redirects because forwarding an authenticated header to a redirected destination can leak a credential.
+The helper accepts `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, and only HTTPS URLs on the hosts in its `ALLOWED_HOSTS`: `apis.roblox.com` and the other `roblox.com` hosts whose operations accept API keys in the OpenAPI document. Every mutation requires `--apply` to send; reads (`GET` and the helper's `READ_ONLY_OPERATIONS`) are sent without it and fail if it is passed. Repeat `--required-scope` when an operation requires multiple scopes. Use `--data-file` for one raw body, or use repeated `--multipart-field FIELD=VALUE` and `--multipart-file FIELD=PATH` options for documented multipart fields and binary parts; these modes are mutually exclusive, and the helper generates the multipart boundary. The helper reports required scopes and the credential dashboard on `403`. It does not follow redirects because forwarding an authenticated header to a redirected destination can leak a credential.
 
 ## Credential safety boundary
 
@@ -191,7 +191,7 @@ Use this structure (translating the labels to match the user's language when rep
 
 ```text
 Credential: configured | missing
-Request: METHOD https://apis.roblox.com/…
+Request: METHOD https://<host>/…
 Result: HTTP <status> — <documented meaning>
 Required permissions: <exact documented scopes; always include on 403>
 Contract source: OpenAPI <version and externalDocs> | official reference fallback (OpenAPI operation absent)

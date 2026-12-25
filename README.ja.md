@@ -35,8 +35,8 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
   - 成果物が1つの `Model` に収まるなら `building-3d-objects`、複数の区画にまたがる環境なら `building-maps` を使います。
   - どちらのスキルも、ステートレスな `mcp__roblox__run_code` の制約を前提にインスタンス参照を再取得し、制作後に検証を実行します。
 - Open Cloud APIを操作する場合
-  - Data Stores、Memory Stores、Messaging、Universes、Places、Assets、Creator Storeなどの `apis.roblox.com` エンドポイントには `roblox-open-cloud` を使います。
-  - リクエスト送信前に公式仕様でパス・スキーマ・必要スコープを確認します。
+  - Data Stores、Memory Stores、Messaging、Universes、Places、Assets、Creator Storeなど、APIキーに対応したRobloxのWeb APIには `roblox-open-cloud` を使います。
+  - リクエスト送信前に公式仕様でホスト・パス・スキーマ・必要スコープを確認します。
 
 ## 利用前の設定
 
@@ -53,7 +53,7 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 
 `roblox-open-cloud` を使う前に設定します。
 
-- Python 3を用意し、`create.roblox.com` と `apis.roblox.com` へのHTTPS通信を許可します。
+- Python 3を用意し、`create.roblox.com`、`apis.roblox.com` と、呼び出すその他のRoblox APIホスト（`badges.roblox.com` など）へのHTTPS通信を許可します。
 - ヘルパーの実行環境に `ROBLOX_OPEN_CLOUD_API_KEY` を設定します。ヘルパーは `.env` を読みません。ローカルとCIでの設定方法は[認証情報の設定](./skills/roblox-open-cloud/references/setup.md)を参照してください。
 - APIキーはチャットやコマンド引数に貼り付けません。
 - リソースを変更するリクエストは、先に検証結果と実行計画だけを表示します。`--apply` を指定しない限り送信されません。
