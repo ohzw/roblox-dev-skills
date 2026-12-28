@@ -48,7 +48,7 @@ Required for `building-3d-objects` and `building-maps`.
 Required for `roblox-open-cloud`.
 
 - Install Python 3 and allow HTTPS access to `create.roblox.com`, `apis.roblox.com`, and any other `roblox.com` API host you call, such as `badges.roblox.com`.
-- Supply `ROBLOX_OPEN_CLOUD_API_KEY` to the helper's process environment. The helper does not load `.env` files. See [credential setup](./skills/roblox-open-cloud/references/setup.md) for local and CI use.
+- Supply `ROBLOX_OPEN_CLOUD_API_KEY` to the helper's process environment, or pass `--project-dotenv` to opt into reading it from the main Git checkout's `.env`. See [credential setup](./skills/roblox-open-cloud/references/setup.md) for local and CI use.
 - Do not paste the API key into chat or command arguments.
 - Mutating requests are validated and printed as a plan first; they are not sent unless `--apply` is supplied.
 
