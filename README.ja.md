@@ -54,7 +54,7 @@ npx skills add ohzw/roblox-dev-skills --skill roblox-open-cloud
 `roblox-open-cloud` を使う前に設定します。
 
 - Python 3を用意し、`create.roblox.com`、`apis.roblox.com` と、呼び出すその他のRoblox APIホスト（`badges.roblox.com` など）へのHTTPS通信を許可します。
-- ヘルパーの実行環境に `ROBLOX_OPEN_CLOUD_API_KEY` を設定します。ヘルパーは `.env` を読みません。ローカルとCIでの設定方法は[認証情報の設定](./skills/roblox-open-cloud/references/setup.md)を参照してください。
+- ヘルパーの実行環境に `ROBLOX_OPEN_CLOUD_API_KEY` を設定するか、`--project-dotenv` を渡してメインのGitチェックアウトの `.env` から読むよう明示的に有効化します。ローカルとCIでの設定方法は[認証情報の設定](./skills/roblox-open-cloud/references/setup.md)を参照してください。
 - APIキーはチャットやコマンド引数に貼り付けません。
 - リソースを変更するリクエストは、先に検証結果と実行計画だけを表示します。`--apply` を指定しない限り送信されません。
 
